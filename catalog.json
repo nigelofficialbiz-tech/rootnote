@@ -1,0 +1,344 @@
+{
+ "name": "Root Note catalog",
+ "songs": [
+  {
+   "id": "rm-drums-dont-hit",
+   "t": "Drums Don't Hit",
+   "a": "ROLE MODEL",
+   "key": "",
+   "capo": 0,
+   "secs": [],
+   "bpm": 0,
+   "tn": "Standard",
+   "note": "Couldn't find reliable chords yet (it was an iTunes bonus track). Tap Edit to add them once you've worked them out.",
+   "fav": false
+  },
+  {
+   "id": "rm-love-i-you",
+   "t": "Love, I You",
+   "a": "ROLE MODEL",
+   "key": "D",
+   "capo": 0,
+   "secs": [
+    [
+     "Intro",
+     "D E7 G7 E7 D B7 E7 G7"
+    ],
+    [
+     "Verse / Chorus",
+     "D E7 G7 E7 D B7 E7 G7"
+    ]
+   ],
+   "bpm": 0,
+   "tn": "Standard",
+   "note": "",
+   "fav": false
+  },
+  {
+   "id": "rm-longest-goodbye",
+   "t": "The Longest Goodbye",
+   "a": "ROLE MODEL",
+   "key": "Bb",
+   "capo": 3,
+   "secs": [
+    [
+     "Intro",
+     "G E7/G# Am Daug G"
+    ],
+    [
+     "Verse",
+     "G Daug G G7 A7 D7 G"
+    ],
+    [
+     "Bridge",
+     "B7 Em C A7/C# G/D B7/D# Em"
+    ],
+    [
+     "Outro",
+     "A7 D7 G F# F E7"
+    ]
+   ],
+   "bpm": 0,
+   "tn": "Standard",
+   "note": "Rated advanced: lots of passing chords. Learn the Intro and Verse first.",
+   "fav": false
+  },
+  {
+   "id": "jm-edge-of-desire",
+   "t": "Edge of Desire",
+   "a": "John Mayer",
+   "key": "A",
+   "capo": 2,
+   "secs": [
+    [
+     "Intro / Verse",
+     "G Cmaj7 Am7 Dsus4 D"
+    ]
+   ],
+   "bpm": 89,
+   "tn": "Standard",
+   "note": "Simplified capo-2 version, in 6/8 time. John plays it more intricately in standard tuning.",
+   "fav": false
+  },
+  {
+   "id": "jm-slow-dancing",
+   "t": "Slow Dancing in a Burning Room",
+   "a": "John Mayer",
+   "key": "C#m",
+   "capo": 0,
+   "secs": [
+    [
+     "Intro / Verse / Chorus",
+     "C#m7 Aadd9 E"
+    ]
+   ],
+   "bpm": 0,
+   "tn": "Standard",
+   "note": "The whole song rides on C#m7, A, E (vi, IV, I in E). Check the capo helper: capo 2 gives you Bm7, G, D shapes, and capo 4 gives Am, F, C.",
+   "fav": false
+  },
+  {
+   "id": "jm-in-your-atmosphere",
+   "t": "In Your Atmosphere",
+   "a": "John Mayer",
+   "key": "E",
+   "capo": 0,
+   "secs": [
+    [
+     "Intro / Verse",
+     "E A"
+    ]
+   ],
+   "bpm": 0,
+   "tn": "Atmosphere",
+   "note": "Played in Atmosphere tuning (E B E F# B E). The chords are E9 and A6/9-style shapes; ringing open strings do the work.",
+   "fav": false
+  },
+  {
+   "id": "rb-white-teeth",
+   "t": "White Teeth",
+   "a": "Ryan Beatty",
+   "key": "F#",
+   "capo": 0,
+   "secs": [
+    [
+     "Verse / Chorus",
+     "F# D#m C# B"
+    ]
+   ],
+   "bpm": 0,
+   "tn": "Standard",
+   "note": "",
+   "fav": false
+  },
+  {
+   "id": "rb-secret-language",
+   "t": "Secret Language",
+   "a": "Ryan Beatty",
+   "key": "D",
+   "capo": 0,
+   "secs": [
+    [
+     "Verse",
+     "D Gmaj7 D/A"
+    ],
+    [
+     "Also uses",
+     "Em A G"
+    ]
+   ],
+   "bpm": 0,
+   "tn": "Standard",
+   "note": "Only part of the progression was confirmed.",
+   "fav": false
+  },
+  {
+   "id": "rb-cinnamon-bread",
+   "t": "Cinnamon Bread",
+   "a": "Ryan Beatty",
+   "key": "D",
+   "capo": 2,
+   "secs": [
+    [
+     "Intro / Verse",
+     "C G C G Dm7"
+    ],
+    [
+     "Turnaround",
+     "Fm Cmaj7 Dm7"
+    ]
+   ],
+   "bpm": 78,
+   "tn": "Standard",
+   "note": "Capo-2 version. One transcription plays it in Open D tuning instead, built on D shapes with hammer-ons.",
+   "fav": false
+  },
+  {
+   "id": "rb-bruises-off-the-peach",
+   "t": "Bruises Off the Peach",
+   "a": "Ryan Beatty",
+   "key": "B",
+   "capo": 0,
+   "secs": [
+    [
+     "Intro / Verse",
+     "B E"
+    ]
+   ],
+   "bpm": 0,
+   "tn": "Standard",
+   "note": "",
+   "fav": false
+  },
+  {
+   "id": "cb-lancaster-nights",
+   "t": "Lancaster Nights",
+   "a": "Charlie Burg",
+   "key": "",
+   "capo": 0,
+   "secs": [
+    [
+     "Intro",
+     "Amaj7 B C#m7 G#m7 Amaj7"
+    ],
+    [
+     "Verse",
+     "B C#m7 G#m7 Amaj7"
+    ]
+   ],
+   "bpm": 0,
+   "tn": "Standard",
+   "note": "",
+   "fav": false
+  },
+  {
+   "id": "cb-lovesong",
+   "t": "Lovesong (The Way)",
+   "a": "Charlie Burg",
+   "key": "A",
+   "capo": 0,
+   "secs": [
+    [
+     "Intro",
+     "A C#m Bm E A C#m D E"
+    ],
+    [
+     "Verse",
+     "A C#m D E"
+    ],
+    [
+     "Pre-chorus",
+     "F#m Bm Dm A"
+    ],
+    [
+     "Outro",
+     "C#m Bm D A C#m Bm Dm"
+    ]
+   ],
+   "bpm": 0,
+   "tn": "Standard",
+   "note": "",
+   "fav": false
+  },
+  {
+   "id": "cb-channel-orange",
+   "t": "Channel Orange in Your Living Room",
+   "a": "Charlie Burg",
+   "key": "B",
+   "capo": 0,
+   "secs": [
+    [
+     "Intro / Verse",
+     "B G#m C#m F#"
+    ],
+    [
+     "Verse turn",
+     "B G#m C#m Em"
+    ],
+    [
+     "Hook",
+     "C#m B E F# E"
+    ]
+   ],
+   "bpm": 0,
+   "tn": "Standard",
+   "note": "",
+   "fav": false
+  },
+  {
+   "id": "vg-literally-just-a-girl",
+   "t": "Literally Just a Girl",
+   "a": "verygently",
+   "key": "",
+   "capo": 0,
+   "secs": [],
+   "bpm": 0,
+   "tn": "Standard",
+   "note": "Couldn't find chords for this one yet. Tap Edit to add them.",
+   "fav": false
+  },
+  {
+   "id": "vg-get-over-you",
+   "t": "Get Over You",
+   "a": "verygently",
+   "key": "D",
+   "capo": 0,
+   "secs": [
+    [
+     "Intro",
+     "D Bm G D Bm G D"
+    ],
+    [
+     "Verse",
+     "Bm G D"
+    ],
+    [
+     "Also uses",
+     "A"
+    ]
+   ],
+   "bpm": 115,
+   "tn": "Standard",
+   "note": "BPM is from a live recording, so the studio version may differ.",
+   "fav": false
+  },
+  {
+   "id": "jb-daisies",
+   "t": "Daisies",
+   "a": "Justin Bieber",
+   "key": "Ab",
+   "capo": 1,
+   "secs": [
+    [
+     "Intro / Verse / Chorus",
+     "G Em C D"
+    ],
+    [
+     "Bridge",
+     "Bm C G Bm C"
+    ]
+   ],
+   "bpm": 110,
+   "tn": "Standard",
+   "note": "BPM varies by source (100 to 110).",
+   "fav": false
+  },
+  {
+   "id": "jb-speed-demon",
+   "t": "Speed Demon",
+   "a": "Justin Bieber",
+   "key": "Cm",
+   "capo": 3,
+   "secs": [
+    [
+     "Whole song",
+     "Am Em D C"
+    ]
+   ],
+   "bpm": 0,
+   "tn": "Standard",
+   "note": "",
+   "fav": false
+  }
+ ]
+}
