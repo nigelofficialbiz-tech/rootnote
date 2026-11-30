@@ -75,6 +75,7 @@ label{font-size:13px;color:var(--mute)}
 .star.on{color:var(--acc)}
 .addb{font:inherit;font-size:13px;font-weight:700;background:var(--acc);color:#fff;border:0;border-radius:99px;padding:0 14px;min-height:36px;margin-right:8px;cursor:pointer;flex:none}
 .addb.done{background:transparent;color:var(--ok);border:1px solid var(--line)}
+.addb.done:hover{color:var(--warn)}
 .empty{text-align:center;color:var(--mute);padding:28px 10px}
 .back{font:inherit;font-weight:700;background:none;border:0;color:var(--acc);padding:6px 0;min-height:40px;cursor:pointer;font-size:15px}
 .sh{display:flex;align-items:flex-start;gap:8px}
@@ -548,14 +549,16 @@ function renderSong(){
   <div class="tr"><button class="btn" id="trm" aria-label="Down a half step">−</button><output id="tro">${sTr>0?'+':''}${sTr}</output><button class="btn" id="trp" aria-label="Up a half step">+</button>${sTr?'<button class="btn" id="tr0">Reset</button>':''}</div>
   <p class="foot">Tap any chord to open it on the fretboard. With a capo on, the fretboard shows the shape you finger.</p>`
   :`<p class="empty">No chords saved for this song yet. Tap Edit to add them.</p>`}
-  ${owned(s)?'<div class="row"><button class="btn" id="sedbtn">Edit song</button></div>':''}`;
+  ${owned(s)?'<div class="row"><button class="btn" id="sedbtn">Edit song</button><button class="btn" id="srm">Remove from library</button></div>':''}`;
 }
 function startMetro(bpm){const c=ac();let n=0;const tick=()=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.frequency.value=n++%4?1000:1600;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.06)};tick();metro=setInterval(tick,60000/bpm)}
 function stopMetro(){if(metro){clearInterval(metro);metro=null}}
 $('sview').onclick=e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='sback')return closeSong();
-  if(t.id==='sown'){addToLib(sCur.id);sCur=songs.find(s=>s.id===sCur.id);return renderSong()}
+  if(t.id==='srm'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Tap again to remove';t.style.color='var(--warn)';return}
+    const id=sCur.id;songs=songs.filter(x=>x.id!==id);saveSongs();const c=catalog.find(x=>x.id===id);if(c){sCur=c;return renderSong()}return closeSong()}
+    if(t.id==='sown'){addToLib(sCur.id);sCur=songs.find(s=>s.id===sCur.id);return renderSong()}
   if(t.id==='sfav'){sCur.fav=!sCur.fav;saveSongs();return renderSong()}
   if(t.id==='smetro'){metro?stopMetro():startMetro(sCur.bpm);return renderSong()}
   if(t.id==='stune'){if(all().some(x=>x.n===sCur.tn))setTuning(sCur.tn);location.hash='';return view('tuner')}
