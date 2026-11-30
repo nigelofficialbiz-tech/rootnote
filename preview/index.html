@@ -60,6 +60,26 @@ label{font-size:13px;color:var(--mute)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .foot{font-size:13px;color:var(--mute);margin-top:24px}
 [hidden]{display:none!important}
+.kgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px;margin-top:14px}
+.kc{font:inherit;position:relative;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;min-height:78px;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.kc i{font-style:normal;font-size:13px;font-weight:800;color:var(--mute)}
+.kc b{font-size:20px;font-weight:900;line-height:1.1}
+.kc small{font-size:11px;color:var(--mute)}
+.kc.sel{background:var(--acc);border-color:var(--acc);color:#fff}.kc.sel i,.kc.sel small{color:#fff}
+.kc.nx{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.kc.nx1::after{content:"likely next";position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;font-size:10px;font-weight:800;border-radius:99px;padding:1px 7px;white-space:nowrap}
+.kc.nx2::after{content:"also";position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:var(--panel);color:var(--ok);border:1px solid var(--ok);font-size:10px;font-weight:800;border-radius:99px;padding:0 7px}
+.kc.hid b{color:transparent;text-shadow:0 0 0 transparent}.kc.hid b::after{content:"?";color:var(--mute);position:absolute}
+.kc.bor{border-style:dashed}
+.prog{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 14px;margin-bottom:6px}
+.prog .tt{flex:1;min-width:0}.prog b{display:block;font-size:16px}.prog small{display:block;font-size:12px;color:var(--mute)}
+.play{font:inherit;font-weight:800;background:var(--acc);color:#fff;border:0;border-radius:99px;min-width:44px;min-height:44px;cursor:pointer;flex:none}
+.qz{text-align:center}
+.qz .q{font-size:20px;font-weight:800;margin:4px 0 12px}
+.qopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.qopts button{font:inherit;font-size:18px;font-weight:800;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;min-height:54px;cursor:pointer}
+.qopts button.ok{background:var(--ok);border-color:var(--ok);color:#fff}.qopts button.no{background:var(--warn);border-color:var(--warn);color:#fff}
+.qstat{display:flex;justify-content:center;gap:16px;font-size:13px;color:var(--mute);margin-top:10px;font-weight:700}
 .srow{display:flex;gap:8px;margin-top:4px}
 .srow input{flex:1}
 .srow select{width:auto;flex:none;padding:8px 10px}
@@ -228,6 +248,34 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
 </ul></details>
 </div>
 
+<div id="v-keys" hidden>
+  <div class="slicer" id="kmode"><button class="seg on" data-k="maj">Major keys</button><button class="seg" data-k="min">Minor keys</button></div>
+  <h2>Key</h2>
+  <div class="grid6" id="kroots"></div>
+  <div class="row" style="margin-top:12px"><b id="ktitle" style="font-size:18px"></b><button class="btn" id="khide">Hide names</button></div>
+  <div class="kgrid" id="kgrid"></div>
+  <div class="card tipcard" id="kinfo"></div>
+  <div class="row"><button class="btn on" id="kplay">▶ Play chord</button><button class="btn" id="kfb">Show on fretboard</button></div>
+  <h2>Borrowed chords (the spice)</h2>
+  <p class="foot" style="margin:0 0 6px">Chords from outside the key that your favourite artists sneak in. Dashed means borrowed.</p>
+  <div class="kgrid" id="kbor"></div>
+  <h2>Common progressions in this key</h2>
+  <div id="kprogs"></div>
+  <h2>Memorise it</h2>
+  <div class="card qz">
+    <div class="slicer" id="qscope" style="margin-bottom:12px"><button class="seg on" data-s="key">This key</button><button class="seg" data-s="all">All keys</button></div>
+    <div class="q" id="qq"></div>
+    <div class="qopts" id="qopts"></div>
+    <div class="qstat"><span id="qstreak">Streak 0</span><span id="qbest">Best 0</span><span id="qacc">0 / 0</span></div>
+  </div>
+  <details class="card"><summary>How to use this</summary><ul>
+  <li>Numbers are the chord's position in the key. Capital = major, lowercase = minor, ° = diminished.</li>
+  <li>The same numbers work in every key: I–V–vi–IV is the same song in C or in E. Learn the numbers, then the names.</li>
+  <li>Tap a chord to see where it usually goes next. Green = most likely. Use it to guess the next chord when working out a song.</li>
+  <li>Easiest open-chord keys on guitar: G, C, D, A, E. For other keys, use the capo helper in Songs.</li>
+  </ul></details>
+</div>
+
 <div id="v-songs" hidden>
   <div id="slist">
     <div class="slicer" id="smode" style="margin-top:2px"><button class="seg on" data-m="lib">My library</button><button class="seg" data-m="cat">Browse catalog</button></div>
@@ -262,6 +310,7 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
 <nav class="tabs">
 <button class="tab on" data-v="tuner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 16a8 8 0 0 1 16 0"/><path d="M12 16l3.5-5.5"/><circle cx="12" cy="16" r="1.6" fill="currentColor"/></svg>Tuner</button>
 <button class="tab" data-v="fretboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/><path d="M8 4v16M16 4v16" stroke-width="1.2"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></svg>Fretboard</button>
+<button class="tab" data-v="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v10M13 4v10M18 4v10M8 14v6M13 14v6M18 14v6" stroke-width="1.4"/></svg>Keys</button>
 <button class="tab" data-v="songs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Songs</button>
 </nav>
 
@@ -419,7 +468,9 @@ const TYPES=[
  {n:'m7',t:[0,3,7,10],a:[2,5]},
  {n:'Major pentatonic',t:[0,2,4,7,9],a:[3],sc:1},
  {n:'Minor pentatonic',t:[0,3,5,7,10],a:[6],sc:1},
- {n:'Major scale',t:[0,2,4,5,7,9,11],a:[],sc:1}];
+ {n:'Major scale',t:[0,2,4,5,7,9,11],a:[],sc:1},
+ {n:'Natural minor',t:[0,2,3,5,7,8,10],a:[],sc:1},
+ {n:'dim',t:[0,3,6],a:[9]}];
 const INT=['R','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'];
 const INTN=['root','flat 2nd','2nd / 9th','minor 3rd','major 3rd','4th','flat 5th (blue note)','5th','flat 6th','6th','flat 7th','major 7th'];
 const BOXES=[null,[0,4],[2,6],[4,8],[7,10],[9,13],[12,15]];
@@ -629,11 +680,72 @@ $('esave').onclick=()=>{
 $('edel').onclick=()=>{if(!editing)return;if($('edel').dataset.sure!=='1'){$('edel').dataset.sure='1';$('edel').textContent='Tap again to delete';return}
   songs=songs.filter(s=>s.id!==editing.id);saveSongs();$('edel').dataset.sure='';$('edel').textContent='Delete song';editing=null;closeSong()};
 
-const VIEWS=['tuner','fretboard','songs'];let curView='tuner';
+
+/* ---------- keys ---------- */
+const KS=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],KF=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const FLATK={maj:[5,10,3,8,1],min:[2,7,0,5,10,3]};
+const KD={maj:{st:[0,2,4,5,7,9,11],q:['','m','m','','','m','dim'],num:['I','ii','iii','IV','V','vi','vii°'],fn:['home','gentle','soft','lift','tension','sad','unstable'],
+  nx:[[3,4,5],[4,6],[5,3],[0,4,1],[0,5],[3,1,4],[0]],
+  bor:[[10,'','♭VII'],[5,'m','iv'],[8,'','♭VI'],[3,'','♭III']],
+  pr:[['Pop anthem',[0,4,5,3]],['Sad pop',[5,3,0,4]],['50s / doo-wop',[0,5,3,4]],['Soul turnaround',[1,4,0]],['Rock & blues',[0,3,4]],['Mayer-style lift',[0,'b7',3,0]]]},
+ min:{st:[0,2,3,5,7,8,10],q:['m','dim','','m','m','',''],num:['i','ii°','III','iv','v','VI','VII'],fn:['home','unstable','bright','sad','soft tension','lift','push'],
+  nx:[[3,5,6],[4],[5,3],[0,4,6],[0,5],[6,3,2],[2,0]],
+  bor:[[7,'','V'],[0,'','I'],[5,'','IV'],[1,'','♭II']],
+  pr:[['Epic minor',[0,5,2,6]],['Minor blues',[0,3,4]],['Andalusian',[0,6,5,'V']],['Moody loop',[0,3,6,2]]]}};
+let kMode=store.get('k.mode','maj'),kRoot=store.get('k.root',4),kSel=0,kHide=false,kRev=new Set();
+const kd=s=>String(s).replace(/#/g,'♯').replace(/([A-G])b/g,'$1♭');
+const kName=pc=>(FLATK[kMode].includes(kRoot)?KF:KS)[md(pc)];
+const kChord=i=>{const d=KD[kMode];return {pc:md(kRoot+d.st[i]),q:d.q[i],num:d.num[i]}};
+const kSym=c=>kName(c.pc)+c.q;
+function kResolve(x){if(typeof x==='number')return kChord(x);const d=KD[kMode];
+  if(x==='b7')return {pc:md(kRoot+10),q:'',num:'♭VII'};if(x==='V')return {pc:md(kRoot+7),q:'',num:'V'};}
+function strum(chs,gap){const c=ac();chs.forEach((ch,j)=>{const iv=ch.q==='m'?[0,3,7,12,15]:ch.q==='dim'?[0,3,6,12]:[0,4,7,12,16];
+  const base=40+md(ch.pc-4);iv.forEach((v,k)=>pluck(base+v,j*gap+k*.03))})}
+function renderKeys(){
+  const d=KD[kMode];
+  document.querySelectorAll('#kmode .seg').forEach(b=>b.classList.toggle('on',b.dataset.k===kMode));
+  $('kroots').innerHTML=Array.from({length:12},(_,i)=>`<button class="sm${i===kRoot?' on':''}" data-r="${i}">${kd((FLATK[kMode].includes(i)?KF:KS)[i])}${kMode==='min'?'m':''}</button>`).join('');
+  $('ktitle').textContent=`Key of ${kd(kName(kRoot))} ${kMode==='maj'?'major':'minor'}`;
+  $('khide').textContent=kHide?'Show names':'Hide names';$('khide').classList.toggle('on',kHide);
+  const nx=d.nx[kSel];
+  $('kgrid').innerHTML=d.st.map((_,i)=>{const c=kChord(i),cls=['kc',i===kSel?'sel':'',nx.includes(i)&&i!==kSel?('nx '+(nx[0]===i?'nx1':'nx2')):'',kHide&&!kRev.has(i)&&i!==kSel?'hid':''].join(' ');
+    return `<button class="${cls}" data-i="${i}"><i>${c.num}</i><b>${kd(kSym(c))}</b><small>${d.fn[i]}</small></button>`}).join('')+`<div class="kc" style="visibility:hidden"></div>`;
+  const c=kChord(kSel);
+  $('kinfo').innerHTML=`<b>${c.num} = ${kd(kSym(c))}</b> (${d.fn[kSel]}). Most often goes to ${nx.map((j,k)=>{const n=kChord(j);return `${k===0?'<b>':''}${kd(kSym(n))} (${n.num})${k===0?'</b>':''}`}).join(', ')}.${kMode==='maj'&&kSel===4?' V → I is the strongest pull in music.':''}${kMode==='maj'&&kSel===5?' vi → IV is the most common move in modern pop.':''}`;
+  $('kbor').innerHTML=d.bor.map(([iv,q,num])=>`<button class="kc bor" data-b="${iv}|${q}"><i>${num}</i><b>${kd(kName(kRoot+iv)+q)}</b></button>`).join('');
+  $('kprogs').innerHTML=d.pr.map(([n,seq],pi)=>{const cs=seq.map(kResolve);return `<div class="prog"><div class="tt"><b>${cs.map(x=>kd(kSym(x))).join(' → ')}</b><small>${n} · ${cs.map(x=>x.num).join('–')}</small></div><button class="play" data-p="${pi}" aria-label="Play">▶</button></div>`}).join('');
+}
+$('kmode').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;kMode=b.dataset.k;store.set('k.mode',kMode);kSel=0;kRev.clear();renderKeys();newQ()};
+$('kroots').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;kRoot=+b.dataset.r;store.set('k.root',kRoot);kSel=0;kRev.clear();renderKeys();if(qScope==='key')newQ()};
+$('kgrid').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;kSel=+b.dataset.i;kRev.add(kSel);renderKeys();strum([kChord(kSel)],0)};
+$('kbor').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const [iv,q]=b.dataset.b.split('|');strum([{pc:md(kRoot+ +iv),q}],0)};
+$('khide').onclick=()=>{kHide=!kHide;kRev.clear();renderKeys()};
+$('kplay').onclick=()=>strum([kChord(kSel)],0);
+$('kfb').onclick=()=>{const c=kChord(kSel);root=c.pc;ty=c.q==='m'?1:c.q==='dim'?TYPES.length-1:0;store.set('fb.root',root);store.set('fb.ty',ty);location.hash='fretboard';view('fretboard')};
+$('kprogs').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;strum(KD[kMode].pr[+b.dataset.p][1].map(kResolve),.9)};
+/* quiz */
+let qScope='key',qA=null,qLock=false,qSt={s:0,best:store.get('k.best',0),ok:0,n:0};
+function newQ(){
+  const mode=kMode,d=KD[mode],r=qScope==='all'?Math.floor(Math.random()*12):kRoot,i=Math.floor(Math.random()*7),dir=Math.random()<.5;
+  const save=kRoot;kRoot=r;const c=kChord(i),opts=new Set([dir?kSym(c):c.num]);
+  while(opts.size<4){const j=Math.floor(Math.random()*7);opts.add(dir?kSym(kChord(j)):d.num[j])}
+  const key=`${kd(kName(r))}${mode==='min'?' minor':''}`;
+  $('qq').textContent=dir?`Key of ${key}: what's the ${c.num}?`:`Key of ${key}: ${kSym(c)} is which number?`;
+  qA=dir?kSym(c):c.num;kRoot=save;
+  $('qopts').innerHTML=[...opts].sort(()=>Math.random()-.5).map(o=>`<button data-o="${esc(o)}">${esc(kd(o))}</button>`).join('');qLock=false;
+}
+function qStat(){$('qstreak').textContent='Streak '+qSt.s;$('qbest').textContent='Best '+qSt.best;$('qacc').textContent=qSt.ok+' / '+qSt.n}
+$('qopts').onclick=e=>{const b=e.target.closest('[data-o]');if(!b||qLock)return;qLock=true;qSt.n++;
+  const ok=b.dataset.o===qA;if(ok){qSt.ok++;qSt.s++;if(qSt.s>qSt.best){qSt.best=qSt.s;store.set('k.best',qSt.best)}}else qSt.s=0;
+  b.classList.add(ok?'ok':'no');if(!ok)$('qopts').querySelector(`[data-o="${CSS.escape(qA)}"]`).classList.add('ok');qStat();setTimeout(newQ,ok?650:1400)};
+$('qscope').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;qScope=b.dataset.s;document.querySelectorAll('#qscope .seg').forEach(x=>x.classList.toggle('on',x===b));newQ()};
+newQ();qStat();
+
+const VIEWS=['tuner','fretboard','keys','songs'];let curView='tuner';
 function view(v){if(!VIEWS.includes(v))v='tuner';curView=v;
   if(v!=='tuner'&&listening)stopMic('Mic switched off while you were on another tab.');
   if(v!=='songs'){stopMetro();$('toast').hidden=true}
-  $('v-tuner').hidden=v!=='tuner';$('v-fret').hidden=v!=='fretboard';$('v-songs').hidden=v!=='songs';
+  $('v-tuner').hidden=v!=='tuner';$('v-keys').hidden=v!=='keys';if(v==='keys')renderKeys();$('v-fret').hidden=v!=='fretboard';$('v-songs').hidden=v!=='songs';
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='fretboard')drawNeck();if(v==='songs'&&!sCur)renderList();if(v==='songs'&&sCur&&!$('sview').hidden)renderSong()}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;
