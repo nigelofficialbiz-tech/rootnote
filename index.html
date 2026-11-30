@@ -64,16 +64,23 @@ label{font-size:13px;color:var(--mute)}
 .tab{flex:1;max-width:220px;font:inherit;font-size:12px;font-weight:700;border:0;background:transparent;color:var(--mute);min-height:52px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px}
 .tab svg{width:24px;height:24px}
 .tab.on{color:var(--acc)}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 8px;margin-top:-6px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 10px;margin-top:-6px;display:block}
+.brand{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.brand svg{width:30px;height:30px;flex:none}
+.brand h1{font-size:20px;font-weight:900;letter-spacing:-.02em;margin:0}
+.tnotes{margin-left:auto;font-size:13px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:5px 11px;white-space:nowrap;word-spacing:2px}
 .slicer{display:flex;width:100%;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:3px;flex:none}
 .seg{flex:1;font:inherit;font-size:13px;font-weight:700;border:0;background:transparent;color:var(--ink);border-radius:99px;min-height:34px;padding:0 11px;cursor:pointer;white-space:nowrap}
 .seg.on{background:var(--acc);color:#fff}
-.slicer select{font:inherit;font-size:13px;font-weight:700;width:auto;flex:1.3;max-width:none;min-height:34px;border:0;border-radius:99px;padding:0 22px 0 11px;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 8px center;color:var(--ink);-webkit-appearance:none;appearance:none;text-overflow:ellipsis;cursor:pointer}
-.slicer select.on{background-color:var(--acc);color:#fff}
+.more{position:relative;flex:1.3;display:flex;align-items:center;justify-content:center;border-radius:99px;min-height:34px;font-size:13px;font-weight:700;padding:0 22px;cursor:pointer;color:var(--ink)}
+.more span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.more::after{content:"";position:absolute;right:11px;top:50%;width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:translateY(-70%) rotate(45deg);opacity:.6}
+.more.on{background:var(--acc);color:#fff}
+.more select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:16px;border:0;padding:0}
 .micoff{position:absolute;top:10px;right:10px;font:inherit;font-size:13px;font-weight:700;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:6px 12px;min-height:34px;cursor:pointer;display:flex;align-items:center;gap:6px}
 .micoff i{width:8px;height:8px;border-radius:50%;background:var(--warn)}
 .start p{font-size:13px;color:var(--mute);margin:10px auto 0;max-width:260px}
-@media(max-width:380px){.seg{padding:0 8px}.slicer select{max-width:90px}h1{font-size:18px}}
+@media(max-width:380px){.seg{padding:0 8px}.brand h1{font-size:18px}}
 .neckwrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;margin-top:10px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
 .neckwrap svg{display:block}
 .neckwrap g[data-m]{cursor:pointer}
@@ -93,7 +100,10 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
 </head>
 <body>
 <main>
-<header><h1 id="ttl" hidden>Tuner</h1><div class="slicer" id="slicer"></div></header>
+<header>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--acc)"/><text x="16" y="16" dy=".36em" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">R</text></svg><h1 id="ttl">Root Note</h1><span class="tnotes" id="tnotes"></span></div>
+  <div class="slicer" id="slicer"></div>
+</header>
 
 <div id="v-tuner">
 <section class="gauge" id="gauge">
@@ -131,7 +141,7 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
   <input id="a4" type="number" min="430" max="450" step="1" value="440" style="width:96px">
 </div>
 <p class="foot">Tip: pluck one string at a time and let it ring. Green and locked means you're within ±3 cents.</p>
-<p class="foot" style="margin-top:4px">Root Note v1.2</p>
+<p class="foot" style="margin-top:4px">Root Note v1.3</p>
 </div>
 
 <div id="v-fret" hidden>
@@ -209,8 +219,8 @@ function render(){
   const t=tuning();
   const FAV=['Standard','Open D'],others=all().filter(x=>!FAV.includes(x.n)),inOther=!FAV.includes(t.n);
   $('slicer').innerHTML=FAV.map(n=>`<button class="seg${t.n===n?' on':''}" data-n="${n}">${n}</button>`).join('')+
-    `<select id="more" aria-label="More tunings" class="${inOther?'on':''}"><option value=""${inOther?'':' selected'}>More</option>${others.map(x=>`<option value="${esc(x.n)}"${x.n===t.n?' selected':''}>${esc(x.n)} · ${x.s.map(nm).join(' ')}</option>`).join('')}</select>`;
-  if(inOther){const o=$('more').selectedOptions[0];if(o)o.textContent=t.n}
+    `<label class="more${inOther?' on':''}"><span>${inOther?esc(t.n):'More'}</span><select id="more" aria-label="More tunings"><option value=""${inOther?'':' selected'}>More tunings…</option>${others.map(x=>`<option value="${esc(x.n)}"${x.n===t.n?' selected':''}>${esc(x.n)} · ${x.s.map(nm).join(' ')}</option>`).join('')}</select></label>`;
+  $('tnotes').textContent=t.s.map(nm).join(' ');
   $('cdel').hidden=!custom.some(c=>c.n===t.n);
   $('pegs').innerHTML=t.s.map((m,i)=>`<button class="peg${(!auto&&i===sel)||(auto&&i===sel&&listening)?' on':''}${done.has(i)?' done':''}" data-i="${i}"><b>${nm(m)}</b><small>${6-i} · ${nm(m)}${oc(m)}</small></button>`).join('');
   $('auto').classList.toggle('on',auto);
@@ -405,7 +415,7 @@ $('strum').onclick=()=>{
     [...new Set(ms)].sort((x,y)=>x-y).forEach((m,i)=>pluck(m,i*.2));return}
   let i=0;for(let s=0;s<6;s++)for(let f=a;f<=b;f++){const pc=((t[s]+f-root)%12+12)%12;if(pc===0||T().t.includes(pc)){pluck(t[s]+f,i++*.045);break}}
 };
-function view(v){const fb=v==='fretboard';if(fb&&listening)stopMic('Mic switched off while you were on the fretboard.');$('v-tuner').hidden=fb;$('v-fret').hidden=!fb;$('ttl').textContent=fb?'Fretboard':'Tuner';
+function view(v){const fb=v==='fretboard';if(fb&&listening)stopMic('Mic switched off while you were on the fretboard.');$('v-tuner').hidden=fb;$('v-fret').hidden=!fb;
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(fb)drawNeck()}
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;location.hash=b.dataset.v==='fretboard'?'fretboard':'';view(b.dataset.v)};
 addEventListener('hashchange',()=>view(location.hash==='#fretboard'?'fretboard':'tuner'));
