@@ -76,6 +76,15 @@ label{font-size:13px;color:var(--mute)}
 .addb{font:inherit;font-size:13px;font-weight:700;background:var(--acc);color:#fff;border:0;border-radius:99px;padding:0 14px;min-height:36px;margin-right:8px;cursor:pointer;flex:none}
 .addb.done{background:transparent;color:var(--ok);border:1px solid var(--line)}
 .addb.done:hover{color:var(--warn)}
+.swr{position:relative;margin-bottom:6px;border-radius:14px;overflow:hidden}
+.swdel{visibility:hidden}.swr.sw .swdel{visibility:visible}
+.swr .song{margin:0;position:relative;z-index:1;touch-action:pan-y;transition:transform .2s ease}
+.swr.drag .song{transition:none}
+.swdel{position:absolute;top:0;right:0;bottom:0;width:96px;border:0;background:var(--warn);color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--bg);border-radius:99px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
+.toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast button{font:inherit;font-weight:800;background:var(--acc);color:#fff;border:0;border-radius:99px;padding:0 14px;min-height:36px;cursor:pointer;flex:none}
+@media (prefers-reduced-motion:reduce){.swr .song{transition:none}}
 .empty{text-align:center;color:var(--mute);padding:28px 10px}
 .back{font:inherit;font-weight:700;background:none;border:0;color:var(--acc);padding:6px 0;min-height:40px;cursor:pointer;font-size:15px}
 .sh{display:flex;align-items:flex-start;gap:8px}
@@ -249,6 +258,7 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
   </div>
 </div>
 </main>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="tundo">Undo</button></div>
 <nav class="tabs">
 <button class="tab on" data-v="tuner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 16a8 8 0 0 1 16 0"/><path d="M12 16l3.5-5.5"/><circle cx="12" cy="16" r="1.6" fill="currentColor"/></svg>Tuner</button>
 <button class="tab" data-v="fretboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/><path d="M8 4v16M16 4v16" stroke-width="1.2"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></svg>Fretboard</button>
@@ -520,7 +530,8 @@ function renderList(){
   $('sitems').innerHTML=list.map(s=>{
     const hd=sort==='artist'&&s.a!==last?`<div class="grp">${esc(last=s.a)}</div>`:'';
     const sub=[sort==='artist'?'':s.a,s.key&&'Key '+s.key,s.capo?'Capo '+s.capo:'',s.bpm&&s.bpm+' BPM',s.tn&&s.tn!=='Standard'?s.tn:''].filter(Boolean).join(' · ');
-    return hd+`<div class="song" data-id="${esc(s.id)}"><div class="tt"><b>${esc(s.t)}</b><small>${esc(sub||(s.secs.length?allCh(s).length+' chords':'No chords yet'))}</small></div>${sMode==='cat'?(inLib(s.id)?`<button class="addb done" data-add="${esc(s.id)}">✓ Added</button>`:`<button class="addb" data-add="${esc(s.id)}">+ Add</button>`):`<button class="star${s.fav?' on':''}" data-star="${esc(s.id)}" aria-label="Favourite">★</button>`}</div>`}).join('');
+    const row=`<div class="song" data-id="${esc(s.id)}"><div class="tt"><b>${esc(s.t)}</b><small>${esc(sub||(s.secs.length?allCh(s).length+' chords':'No chords yet'))}</small></div>${sMode==='cat'?(inLib(s.id)?`<button class="addb done" data-add="${esc(s.id)}">✓ Added</button>`:`<button class="addb" data-add="${esc(s.id)}">+ Add</button>`):`<button class="star${s.fav?' on':''}" data-star="${esc(s.id)}" aria-label="Favourite">★</button>`}</div>`;
+    return hd+(sMode==='lib'?`<div class="swr"><button class="swdel" data-del="${esc(s.id)}" tabindex="-1">Remove</button>${row}</div>`:row)}).join('');
 }
 function openSong(id){sCur=songs.find(s=>s.id===id)||catalog.find(s=>s.id===id);if(!sCur)return;sCapo=sCur.capo||0;sTr=0;$('slist').hidden=true;$('sedit').hidden=true;$('sview').hidden=false;renderSong();scrollTo(0,0)}
 function closeSong(){stopMetro();sCur=null;$('sview').hidden=true;$('sedit').hidden=true;$('slist').hidden=false;renderList()}
@@ -569,7 +580,26 @@ $('sview').onclick=e=>{
   if(t.dataset.c){const c=pChord(t.dataset.c);if(!c)return;root=c.r;ty=fbType(t.dataset.c);store.set('fb.root',root);store.set('fb.ty',ty);location.hash='fretboard';return view('fretboard')}
   if(t.id==='sedbtn')return openEdit(sCur);
 };
-$('sitems').onclick=e=>{const ad=e.target.closest('[data-add]');if(ad){const id=ad.dataset.add;if(songs.some(s=>s.id===id)){songs=songs.filter(s=>s.id!==id);saveSongs()}else addToLib(id);return renderList()}
+let undoT=null,lastRemoved=null;
+function removeSong(id){const i=songs.findIndex(s=>s.id===id);if(i<0)return;lastRemoved={s:songs[i],i};songs.splice(i,1);saveSongs();renderList();
+  $('tmsg').textContent=`Removed “${lastRemoved.s.t}”`;$('toast').hidden=false;clearTimeout(undoT);undoT=setTimeout(()=>{$('toast').hidden=true;lastRemoved=null},5000)}
+$('tundo').onclick=()=>{if(lastRemoved){songs.splice(lastRemoved.i,0,lastRemoved.s);saveSongs();lastRemoved=null;renderList()}$('toast').hidden=true;clearTimeout(undoT)};
+let sw=null,openRow=null;const OPENW=96;
+const setX=(r,x)=>{r.querySelector('.song').style.transform=x?`translateX(${x}px)`:'';if(x<0)r.classList.add('sw');else setTimeout(()=>{if(!r.querySelector('.song').style.transform)r.classList.remove('sw')},220)};
+function closeOpen(){if(openRow){setX(openRow,0);openRow=null}}
+$('sitems').addEventListener('touchstart',e=>{const r=e.target.closest('.swr');if(!r){closeOpen();return}if(openRow&&openRow!==r)closeOpen();
+  const t=e.touches[0];sw={r,x:t.clientX,y:t.clientY,dx:0,base:openRow===r?-OPENW:0,on:false}},{passive:true});
+$('sitems').addEventListener('touchmove',e=>{if(!sw)return;const t=e.touches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
+  if(!sw.on){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.3){sw.on=true;sw.r.classList.add('drag')}else if(Math.abs(dy)>10){sw=null;return}else return}
+  e.preventDefault();sw.dx=dx;setX(sw.r,Math.min(0,sw.base+dx))},{passive:false});
+$('sitems').addEventListener('touchend',()=>{if(!sw)return;const s=sw;sw=null;s.r.classList.remove('drag');if(!s.on)return;
+  s.r.dataset.swiped='1';setTimeout(()=>delete s.r.dataset.swiped,350);
+  const x=s.base+s.dx,w=s.r.offsetWidth;
+  if(x<-w*0.55){setX(s.r,-w);setTimeout(()=>removeSong(s.r.querySelector('.song').dataset.id),180);openRow=null}
+  else if(x<-OPENW/2){setX(s.r,-OPENW);openRow=s.r}else{setX(s.r,0);if(openRow===s.r)openRow=null}});
+$('sitems').onclick=e=>{const dl=e.target.closest('[data-del]');if(dl){openRow=null;return removeSong(dl.dataset.del)}
+  const sr=e.target.closest('.swr');if(sr&&sr.dataset.swiped)return;if(openRow){closeOpen();return}
+const ad=e.target.closest('[data-add]');if(ad){const id=ad.dataset.add;if(songs.some(s=>s.id===id)){songs=songs.filter(s=>s.id!==id);saveSongs()}else addToLib(id);return renderList()}
   const st=e.target.closest('[data-star]');if(st){const s=songs.find(x=>x.id===st.dataset.star);s.fav=!s.fav;saveSongs();return renderList()}
   const r=e.target.closest('.song');if(r)openSong(r.dataset.id)};
 $('sflt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;sFilter=b.dataset.f;renderList()};
@@ -602,7 +632,7 @@ $('edel').onclick=()=>{if(!editing)return;if($('edel').dataset.sure!=='1'){$('ed
 const VIEWS=['tuner','fretboard','songs'];let curView='tuner';
 function view(v){if(!VIEWS.includes(v))v='tuner';curView=v;
   if(v!=='tuner'&&listening)stopMic('Mic switched off while you were on another tab.');
-  if(v!=='songs')stopMetro();
+  if(v!=='songs'){stopMetro();$('toast').hidden=true}
   $('v-tuner').hidden=v!=='tuner';$('v-fret').hidden=v!=='fretboard';$('v-songs').hidden=v!=='songs';
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='fretboard')drawNeck();if(v==='songs'&&!sCur)renderList();if(v==='songs'&&sCur&&!$('sview').hidden)renderSong()}
