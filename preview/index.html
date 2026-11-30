@@ -73,6 +73,8 @@ label{font-size:13px;color:var(--mute)}
 .song small{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .star{font:inherit;font-size:22px;line-height:1;background:none;border:0;color:var(--line);min-width:44px;min-height:44px;cursor:pointer}
 .star.on{color:var(--acc)}
+.addb{font:inherit;font-size:13px;font-weight:700;background:var(--acc);color:#fff;border:0;border-radius:99px;padding:0 14px;min-height:36px;margin-right:8px;cursor:pointer;flex:none}
+.addb.done{background:transparent;color:var(--ok);border:1px solid var(--line)}
 .empty{text-align:center;color:var(--mute);padding:28px 10px}
 .back{font:inherit;font-weight:700;background:none;border:0;color:var(--acc);padding:6px 0;min-height:40px;cursor:pointer;font-size:15px}
 .sh{display:flex;align-items:flex-start;gap:8px}
@@ -218,15 +220,14 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
 
 <div id="v-songs" hidden>
   <div id="slist">
-    <div class="srow"><input type="search" id="sq" placeholder="Search songs or artists" aria-label="Search songs"><select id="ssort" aria-label="Sort"><option value="artist">Artist</option><option value="title">Title</option><option value="bpm">BPM</option><option value="recent">Recent</option></select></div>
+    <div class="slicer" id="smode" style="margin-top:2px"><button class="seg on" data-m="lib">My library</button><button class="seg" data-m="cat">Browse catalog</button></div>
+    <div class="srow" style="margin-top:10px"><input type="search" id="sq" placeholder="Search songs or artists" aria-label="Search songs"><select id="ssort" aria-label="Sort"><option value="artist">Artist</option><option value="title">Title</option><option value="bpm">BPM</option><option value="recent">Recent</option></select></div>
     <div class="flt" id="sflt"></div>
     <div id="sitems"></div>
-    <div class="row" style="margin-top:14px"><button class="btn on" id="sadd">+ Add song</button><button class="btn" id="stools">Import / backup</button></div>
+    <div class="row" style="margin-top:14px"><button class="btn on" id="sadd">+ Add song</button><button class="btn" id="stools">Backup / restore</button></div>
     <div class="card" id="toolcard" hidden style="margin-top:10px">
-      <label for="pcode">Song pack code</label>
-      <div class="srow"><input type="text" id="pcode" autocapitalize="off" autocomplete="off" placeholder="Enter code"><button class="btn on" id="pgo">Import</button></div>
-      <p class="foot" id="pmsg" style="margin-top:6px"></p>
-      <label for="bjson" style="display:block;margin-top:10px">Backup (copy this somewhere safe, or paste one in to restore)</label>
+      <p class="foot" id="pmsg" style="margin:0 0 6px"></p>
+      <label for="bjson" style="display:block">Backup (copy this somewhere safe, or paste one in to restore)</label>
       <textarea id="bjson" spellcheck="false"></textarea>
       <div class="row"><button class="btn" id="bcopy">Copy backup</button><button class="btn" id="brestore">Restore from pasted</button></div>
     </div>
@@ -498,34 +499,38 @@ const qcls=q=>/dim|aug|\+|°|ø/.test(q)?'x':/^m(?!aj)/.test(q)?(/^m7/.test(q)?'
 const EASY={maj:[0,2,4,7,9],m:[9,4,2],'7':[9,11,0,2,4,7],maj7:[0,5,7,9,2],m7:[9,4,2,11],x:[]};
 const isEasy=s=>{const c=pChord(s);return !!c&&EASY[qcls(c.q)].includes(c.r)};
 const fbType=s=>{const c=pChord(s);if(!c)return 0;const k=qcls(c.q);return k==='m7'?4:k==='maj7'?3:k==='m'?1:k==='7'?2:0};
-let songs=store.get('rn.songs',[]),sFilter='all',sCur=null,sCapo=0,sTr=0,metro=null,editing=null;
+let songs=store.get('rn.songs',[]),catalog=[],sMode='lib',sFilter='all',sCur=null,sCapo=0,sTr=0,metro=null,editing=null;
 const saveSongs=()=>store.set('rn.songs',songs);
 const allCh=s=>[...new Set(s.secs.flatMap(x=>x[1].split(/\s+/).filter(Boolean)))];
 function easeAt(s,c){const ch=allCh(s).map(x=>shiftC(x,s.capo+sTr-c));if(!ch.length)return 0;return Math.round(100*ch.filter(isEasy).length/ch.length)}
 
 function renderList(){
   const q=($('sq').value||'').toLowerCase().trim(),sort=$('ssort').value;
-  const artists=[...new Set(songs.map(s=>s.a))].sort((a,b)=>a.localeCompare(b));
-  $('sflt').innerHTML=[['all','All'],['fav','★ Favourites'],...artists.map(a=>['a:'+a,a])].map(([k,v])=>`<button class="sm${sFilter===k?' on':''}" data-f="${esc(k)}">${esc(v)}</button>`).join('');
-  let list=songs.filter(s=>(sFilter==='all'||(sFilter==='fav'&&s.fav)||sFilter==='a:'+s.a)&&(!q||(s.t+' '+s.a).toLowerCase().includes(q)));
+  const src=sMode==='cat'?catalog:songs,inLib=id=>songs.some(s=>s.id===id);
+  const artists=[...new Set(src.map(s=>s.a))].sort((a,b)=>a.localeCompare(b));
+  $('sflt').innerHTML=[['all','All'],...(sMode==='lib'?[['fav','★ Favourites']]:[]),...artists.map(a=>['a:'+a,a])].map(([k,v])=>`<button class="sm${sFilter===k?' on':''}" data-f="${esc(k)}">${esc(v)}</button>`).join('');
+  let list=src.filter(s=>(sFilter==='all'||(sFilter==='fav'&&s.fav)||sFilter==='a:'+s.a)&&(!q||(s.t+' '+s.a).toLowerCase().includes(q)));
   const by={artist:(x,y)=>x.a.localeCompare(y.a)||x.t.localeCompare(y.t),title:(x,y)=>x.t.localeCompare(y.t),bpm:(x,y)=>(x.bpm||999)-(y.bpm||999),recent:(x,y)=>(y.added||0)-(x.added||0)}[sort];
   list.sort(by);
-  if(!songs.length){$('sitems').innerHTML=`<div class="empty"><b>Your library is empty.</b><br>Add a song, or tap Import / backup and enter a song pack code.</div>`;return}
+  if(sMode==='lib'&&!songs.length){$('sitems').innerHTML=`<div class="empty"><b>Your library is empty.</b><br>Tap Browse catalog to add songs, or add your own.</div>`;return}
+  if(sMode==='cat'&&!catalog.length){$('sitems').innerHTML=`<div class="empty">Loading the catalog…</div>`;return}
   if(!list.length){$('sitems').innerHTML=`<div class="empty">No songs match.</div>`;return}
   let last='';
   $('sitems').innerHTML=list.map(s=>{
     const hd=sort==='artist'&&s.a!==last?`<div class="grp">${esc(last=s.a)}</div>`:'';
     const sub=[sort==='artist'?'':s.a,s.key&&'Key '+s.key,s.capo?'Capo '+s.capo:'',s.bpm&&s.bpm+' BPM',s.tn&&s.tn!=='Standard'?s.tn:''].filter(Boolean).join(' · ');
-    return hd+`<div class="song" data-id="${esc(s.id)}"><div class="tt"><b>${esc(s.t)}</b><small>${esc(sub||(s.secs.length?allCh(s).length+' chords':'No chords yet'))}</small></div><button class="star${s.fav?' on':''}" data-star="${esc(s.id)}" aria-label="Favourite">★</button></div>`}).join('');
+    return hd+`<div class="song" data-id="${esc(s.id)}"><div class="tt"><b>${esc(s.t)}</b><small>${esc(sub||(s.secs.length?allCh(s).length+' chords':'No chords yet'))}</small></div>${sMode==='cat'?(inLib(s.id)?`<button class="addb done" data-add="${esc(s.id)}">✓ Added</button>`:`<button class="addb" data-add="${esc(s.id)}">+ Add</button>`):`<button class="star${s.fav?' on':''}" data-star="${esc(s.id)}" aria-label="Favourite">★</button>`}</div>`}).join('');
 }
-function openSong(id){sCur=songs.find(s=>s.id===id);if(!sCur)return;sCapo=sCur.capo||0;sTr=0;$('slist').hidden=true;$('sedit').hidden=true;$('sview').hidden=false;renderSong();scrollTo(0,0)}
+function openSong(id){sCur=songs.find(s=>s.id===id)||catalog.find(s=>s.id===id);if(!sCur)return;sCapo=sCur.capo||0;sTr=0;$('slist').hidden=true;$('sedit').hidden=true;$('sview').hidden=false;renderSong();scrollTo(0,0)}
 function closeSong(){stopMetro();sCur=null;$('sview').hidden=true;$('sedit').hidden=true;$('slist').hidden=false;renderList()}
+const owned=s=>songs.some(x=>x.id===s.id);
+const addToLib=id=>{const c=catalog.find(s=>s.id===id);if(c&&!songs.some(s=>s.id===id)){songs.push({...c,fav:false,added:Date.now()});saveSongs()}};
 function renderSong(){
   const s=sCur,k=s.capo+sTr-sCapo,has=s.secs.length>0;
   const keyNow=s.key?shiftC(s.key,sTr):'';
   let best=0,bv=-1;for(let c=0;c<=7;c++){const e=easeAt(s,c);if(e>bv){bv=e;best=c}}
   $('sview').innerHTML=`<button class="back" id="sback">‹ Songs</button>
-  <div class="sh"><div style="flex:1;min-width:0"><h2>${esc(s.t)}</h2><p class="by">${esc(s.a)}</p></div><button class="star${s.fav?' on':''}" id="sfav" aria-label="Favourite">★</button></div>
+  <div class="sh"><div style="flex:1;min-width:0"><h2>${esc(s.t)}</h2><p class="by">${esc(s.a)}</p></div>${owned(s)?`<button class="star${s.fav?' on':''}" id="sfav" aria-label="Favourite">★</button>`:`<button class="addb" id="sown">+ Add to library</button>`}</div>
   <div class="meta">
     ${keyNow?`<span class="mchip"><span>Key</span>${esc(keyNow)}</span>`:''}
     ${s.bpm?`<button class="mchip${metro?' on':''}" id="smetro"><span>${metro?'■':'▶'}</span>${s.bpm} BPM</button>`:''}
@@ -543,13 +548,14 @@ function renderSong(){
   <div class="tr"><button class="btn" id="trm" aria-label="Down a half step">−</button><output id="tro">${sTr>0?'+':''}${sTr}</output><button class="btn" id="trp" aria-label="Up a half step">+</button>${sTr?'<button class="btn" id="tr0">Reset</button>':''}</div>
   <p class="foot">Tap any chord to open it on the fretboard. With a capo on, the fretboard shows the shape you finger.</p>`
   :`<p class="empty">No chords saved for this song yet. Tap Edit to add them.</p>`}
-  <div class="row"><button class="btn" id="sedbtn">Edit song</button></div>`;
+  ${owned(s)?'<div class="row"><button class="btn" id="sedbtn">Edit song</button></div>':''}`;
 }
 function startMetro(bpm){const c=ac();let n=0;const tick=()=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.frequency.value=n++%4?1000:1600;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(c.destination);o.start(t);o.stop(t+.06)};tick();metro=setInterval(tick,60000/bpm)}
 function stopMetro(){if(metro){clearInterval(metro);metro=null}}
 $('sview').onclick=e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='sback')return closeSong();
+  if(t.id==='sown'){addToLib(sCur.id);sCur=songs.find(s=>s.id===sCur.id);return renderSong()}
   if(t.id==='sfav'){sCur.fav=!sCur.fav;saveSongs();return renderSong()}
   if(t.id==='smetro'){metro?stopMetro():startMetro(sCur.bpm);return renderSong()}
   if(t.id==='stune'){if(all().some(x=>x.n===sCur.tn))setTuning(sCur.tn);location.hash='';return view('tuner')}
@@ -560,20 +566,15 @@ $('sview').onclick=e=>{
   if(t.dataset.c){const c=pChord(t.dataset.c);if(!c)return;root=c.r;ty=fbType(t.dataset.c);store.set('fb.root',root);store.set('fb.ty',ty);location.hash='fretboard';return view('fretboard')}
   if(t.id==='sedbtn')return openEdit(sCur);
 };
-$('sitems').onclick=e=>{const st=e.target.closest('[data-star]');if(st){const s=songs.find(x=>x.id===st.dataset.star);s.fav=!s.fav;saveSongs();return renderList()}
+$('sitems').onclick=e=>{const ad=e.target.closest('[data-add]');if(ad){const id=ad.dataset.add;if(songs.some(s=>s.id===id)){songs=songs.filter(s=>s.id!==id);saveSongs()}else addToLib(id);return renderList()}
+  const st=e.target.closest('[data-star]');if(st){const s=songs.find(x=>x.id===st.dataset.star);s.fav=!s.fav;saveSongs();return renderList()}
   const r=e.target.closest('.song');if(r)openSong(r.dataset.id)};
 $('sflt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;sFilter=b.dataset.f;renderList()};
 $('sq').oninput=renderList;$('ssort').onchange=()=>{store.set('rn.sort',$('ssort').value);renderList()};
 $('ssort').value=store.get('rn.sort','artist');
 $('stools').onclick=()=>{const c=$('toolcard');c.hidden=!c.hidden;$('bjson').value=JSON.stringify(songs)};
-$('pgo').onclick=async()=>{
-  const code=($('pcode').value||'').trim().toLowerCase().replace(/[^a-z0-9-]/g,'');
-  if(!code){$('pmsg').textContent='Enter a code first.';return}
-  try{const r=await fetch('packs/'+code+'.json',{cache:'no-store'});if(!r.ok)throw 0;const pack=await r.json();
-    let n=0,u=0;(pack.songs||[]).forEach(p=>{const i=songs.findIndex(s=>s.id===p.id);if(i<0){songs.push({...p,added:Date.now()+n});n++}else{songs[i]={...p,fav:songs[i].fav,added:songs[i].added};u++}});
-    saveSongs();renderList();$('pmsg').textContent=`Imported ${n} new song${n===1?'':'s'}${u?`, updated ${u}`:''}.`;$('bjson').value=JSON.stringify(songs);
-  }catch(e){$('pmsg').textContent='No pack found for that code.'}
-};
+$('smode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;sMode=b.dataset.m;sFilter='all';document.querySelectorAll('#smode .seg').forEach(x=>x.classList.toggle('on',x===b));$('sadd').hidden=sMode==='cat';renderList()};
+fetch('catalog.json').then(r=>r.json()).then(d=>{catalog=(d.songs||[]).filter(s=>s&&s.id&&s.t);if(curView==='songs'&&!sCur)renderList()}).catch(()=>{});
 $('bcopy').onclick=async()=>{$('bjson').value=JSON.stringify(songs);try{await navigator.clipboard.writeText($('bjson').value);$('pmsg').textContent='Backup copied. Paste it into Notes to keep it safe.'}catch(e){$('bjson').select();$('pmsg').textContent='Select the text above and copy it.'}};
 $('brestore').onclick=()=>{try{const d=JSON.parse($('bjson').value);if(!Array.isArray(d))throw 0;songs=d.filter(s=>s&&s.id&&s.t&&Array.isArray(s.secs));saveSongs();renderList();$('pmsg').textContent=`Restored ${songs.length} songs.`}catch(e){$('pmsg').textContent='That doesn\'t look like a Root Note backup.'}};
 function openEdit(s){
