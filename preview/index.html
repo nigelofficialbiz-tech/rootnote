@@ -213,7 +213,7 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
   <input id="a4" type="number" min="430" max="450" step="1" value="440" style="width:96px">
 </div>
 <p class="foot">Tip: pluck one string at a time and let it ring. Green and locked means you're within ±3 cents.</p>
-<p class="foot" style="margin-top:4px">Root Note v1.5 · PREVIEW</p>
+<p class="foot" style="margin-top:4px">Root Note v1.6 · PREVIEW</p>
 </div>
 
 <div id="v-fret" hidden>
@@ -268,6 +268,16 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
     <div class="q" id="qq"></div>
     <div class="qopts" id="qopts"></div>
     <div class="qstat"><span id="qstreak">Streak 0</span><span id="qbest">Best 0</span><span id="qacc">0 / 0</span></div>
+  </div>
+  <h2>Ear training</h2>
+  <div class="card qz">
+    <div class="slicer" id="emode" style="margin-bottom:12px"><button class="seg on" data-e="mm">Major or minor?</button><button class="seg" data-e="loop">Find the minor</button></div>
+    <div id="elvl" class="slicer" hidden style="margin-bottom:12px"><button class="seg on" data-l="1">Easy: vi only</button><button class="seg" data-l="2">Harder: ii, iii, vi</button></div>
+    <div class="q" id="eq">Tap Play and listen</div>
+    <div class="row" style="justify-content:center;margin:0 0 12px"><button class="btn on" id="eplay">▶ Play</button><button class="btn" id="ehint" hidden>Hear major then minor</button></div>
+    <div class="qopts" id="eopts"></div>
+    <p class="foot" id="ereveal" style="min-height:1.5em;margin:10px 0 0"></p>
+    <div class="qstat"><span id="estreak">Streak 0</span><span id="ebest">Best 0</span><span id="eacc">0 / 0</span></div>
   </div>
   <details class="card"><summary>How to use this</summary><ul>
   <li>Numbers are the chord's position in the key. Capital = major, lowercase = minor, ° = diminished.</li>
@@ -747,7 +757,7 @@ function newQ(){
   const save=kRoot;kRoot=r;const c=kChord(i),opts=new Set([dir?kSym(c):c.num]);
   while(opts.size<4){const j=Math.floor(Math.random()*7);opts.add(dir?kSym(kChord(j)):d.num[j])}
   const key=`${kd(kName(r))}${mode==='min'?' minor':''}`;
-  $('qq').textContent=dir?`Key of ${key}: what's the ${c.num}?`:`Key of ${key}: ${kSym(c)} is which number?`;
+  $('qq').textContent=dir?`Key of ${key}: what's the ${c.num}?`:`Key of ${key}: ${kd(kSym(c))} is which number?`;
   qA=dir?kSym(c):c.num;kRoot=save;
   $('qopts').innerHTML=[...opts].sort(()=>Math.random()-.5).map(o=>`<button data-o="${esc(o)}">${esc(kd(o))}</button>`).join('');qLock=false;
 }
@@ -757,6 +767,33 @@ $('qopts').onclick=e=>{const b=e.target.closest('[data-o]');if(!b||qLock)return;
   b.classList.add(ok?'ok':'no');if(!ok)$('qopts').querySelector(`[data-o="${CSS.escape(qA)}"]`).classList.add('ok');qStat();setTimeout(newQ,ok?650:1400)};
 $('qscope').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;qScope=b.dataset.s;document.querySelectorAll('#qscope .seg').forEach(x=>x.classList.toggle('on',x===b));newQ()};
 newQ();qStat();
+
+/* ear training */
+let eMode='mm',eLvl=1,eQ=null,eLock=false,eSt={mm:{s:0,best:store.get('e.best.mm',0),ok:0,n:0},loop:{s:0,best:store.get('e.best.loop',0),ok:0,n:0}};
+const MAJ=KD.maj;
+function eNew(){
+  eLock=false;$('ereveal').textContent='';
+  if(eMode==='mm'){const r=Math.floor(Math.random()*12),q=Math.random()<.5?'':'m';eQ={chs:[{pc:r,q}],ans:q?'Minor':'Major',root:r};
+    $('eq').textContent='Is this chord major or minor?';$('eopts').innerHTML=['Major','Minor'].map(o=>`<button data-o="${o}">${o}</button>`).join('');}
+  else{const r=kRoot,minDeg=eLvl===1?5:[1,2,5][Math.floor(Math.random()*3)],p=Math.floor(Math.random()*4),seq=[];
+    for(let i=0;i<4;i++){if(i===p){seq.push(minDeg);continue}const pool=[0,3,4].filter(d=>d!==seq[i-1]);seq.push(i===0?0:pool[Math.floor(Math.random()*pool.length)])}
+    if(p===0)seq[1]=seq[1]===0?3:seq[1];
+    eQ={chs:seq.map(d=>({pc:md(r+MAJ.st[d]),q:MAJ.q[d],num:MAJ.num[d]})),ans:String(p+1)};
+    $('eq').textContent=`Key of ${kd(KS[kRoot])}: which chord is the minor one?`;$('eopts').innerHTML=['1','2','3','4'].map(o=>`<button data-o="${o}">Chord ${o}</button>`).join('');}
+  $('ehint').hidden=eMode!=='mm';eStat();
+}
+const ePlay=()=>{if(!eQ)eNew();strum(eQ.chs,eMode==='loop'?.85:0)};
+function eStat(){const s=eSt[eMode];$('estreak').textContent='Streak '+s.s;$('ebest').textContent='Best '+s.best;$('eacc').textContent=s.ok+' / '+s.n}
+$('eplay').onclick=ePlay;
+$('ehint').onclick=()=>{if(!eQ)eNew();const r=eQ.root;strum([{pc:r,q:''},{pc:r,q:'m'}],.6)};
+$('eopts').onclick=e=>{const b=e.target.closest('[data-o]');if(!b||eLock||!eQ)return;eLock=true;const s=eSt[eMode];s.n++;
+  const ok=b.dataset.o===eQ.ans;if(ok){s.ok++;s.s++;if(s.s>s.best){s.best=s.s;store.set('e.best.'+eMode,s.best)}}else s.s=0;
+  b.classList.add(ok?'ok':'no');if(!ok)$('eopts').querySelector(`[data-o="${eQ.ans}"]`).classList.add('ok');
+  $('ereveal').innerHTML=(ok?'<b style="color:var(--ok)">Nice.</b> ':'<b style="color:var(--warn)">Not quite.</b> ')+(eMode==='mm'?`That was ${kd(KS[eQ.root])}${eQ.ans==='Minor'?' minor':' major'}.`:`${eQ.chs.map(c=>kd(KS[c.pc]+c.q)+' ('+c.num+')').join(' → ')}`);
+  eStat();setTimeout(()=>{eNew();ePlay()},ok?1300:2600)};
+$('emode').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;eMode=b.dataset.e;document.querySelectorAll('#emode .seg').forEach(x=>x.classList.toggle('on',x===b));$('elvl').hidden=eMode!=='loop';eQ=null;eNew()};
+$('elvl').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;eLvl=+b.dataset.l;document.querySelectorAll('#elvl .seg').forEach(x=>x.classList.toggle('on',x===b));eQ=null;eNew()};
+eNew();
 
 const VIEWS=['tuner','fretboard','keys','songs'];let curView='tuner';
 function view(v){if(!VIEWS.includes(v))v='tuner';curView=v;

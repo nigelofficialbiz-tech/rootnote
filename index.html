@@ -213,7 +213,7 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
   <input id="a4" type="number" min="430" max="450" step="1" value="440" style="width:96px">
 </div>
 <p class="foot">Tip: pluck one string at a time and let it ring. Green and locked means you're within ±3 cents.</p>
-<p class="foot" style="margin-top:4px">Root Note v1.5</p>
+<p class="foot" style="margin-top:4px">Root Note v1.6</p>
 </div>
 
 <div id="v-fret" hidden>
@@ -253,6 +253,7 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
   <h2>Key</h2>
   <div class="grid6" id="kroots"></div>
   <div class="row" style="margin-top:12px"><b id="ktitle" style="font-size:18px"></b><button class="btn" id="khide">Hide names</button></div>
+  <div class="slicer" id="ksound" style="margin-top:10px"><button class="seg" data-snd="piano">Piano</button><button class="seg" data-snd="guitar">Guitar</button></div>
   <div class="kgrid" id="kgrid"></div>
   <div class="card tipcard" id="kinfo"></div>
   <div class="row"><button class="btn on" id="kplay">▶ Play chord</button><button class="btn" id="kfb">Show on fretboard</button></div>
@@ -268,11 +269,22 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
     <div class="qopts" id="qopts"></div>
     <div class="qstat"><span id="qstreak">Streak 0</span><span id="qbest">Best 0</span><span id="qacc">0 / 0</span></div>
   </div>
+  <h2>Ear training</h2>
+  <div class="card qz">
+    <div class="slicer" id="emode" style="margin-bottom:12px"><button class="seg on" data-e="mm">Major or minor?</button><button class="seg" data-e="loop">Find the minor</button></div>
+    <div id="elvl" class="slicer" hidden style="margin-bottom:12px"><button class="seg on" data-l="1">Easy: vi only</button><button class="seg" data-l="2">Harder: ii, iii, vi</button></div>
+    <div class="q" id="eq">Tap Play and listen</div>
+    <div class="row" style="justify-content:center;margin:0 0 12px"><button class="btn on" id="eplay">▶ Play</button><button class="btn" id="ehint" hidden>Hear major then minor</button></div>
+    <div class="qopts" id="eopts"></div>
+    <p class="foot" id="ereveal" style="min-height:1.5em;margin:10px 0 0"></p>
+    <div class="qstat"><span id="estreak">Streak 0</span><span id="ebest">Best 0</span><span id="eacc">0 / 0</span></div>
+  </div>
   <details class="card"><summary>How to use this</summary><ul>
   <li>Numbers are the chord's position in the key. Capital = major, lowercase = minor, ° = diminished.</li>
   <li>The same numbers work in every key: I–V–vi–IV is the same song in C or in E. Learn the numbers, then the names.</li>
   <li>Tap a chord to see where it usually goes next. Green = most likely. Use it to guess the next chord when working out a song.</li>
   <li>Easiest open-chord keys on guitar: G, C, D, A, E. For other keys, use the capo helper in Songs.</li>
+  <li>Piano sound: Salamander Grand Piano by Alexander Holm, licensed CC BY 3.0.</li>
   </ul></details>
 </div>
 
@@ -699,13 +711,27 @@ const kChord=i=>{const d=KD[kMode];return {pc:md(kRoot+d.st[i]),q:d.q[i],num:d.n
 const kSym=c=>kName(c.pc)+c.q;
 function kResolve(x){if(typeof x==='number')return kChord(x);const d=KD[kMode];
   if(x==='b7')return {pc:md(kRoot+10),q:'',num:'♭VII'};if(x==='V')return {pc:md(kRoot+7),q:'',num:'V'};}
-function strum(chs,gap){const c=ac();chs.forEach((ch,j)=>{const iv=ch.q==='m'?[0,3,7,12,15]:ch.q==='dim'?[0,3,6,12]:[0,4,7,12,16];
-  const base=40+md(ch.pc-4);iv.forEach((v,k)=>pluck(base+v,j*gap+k*.03))})}
+/* piano sampler: Salamander Grand Piano by Alexander Holm, CC BY 3.0 */
+const PS=[];[2,3,4,5].forEach(o=>[['C',0],['Ds',3],['Fs',6],['A',9]].forEach(([n,s])=>PS.push({f:n+o,m:12*(o+1)+s})));PS.push({f:'C6',m:84});
+window.rnPiano=PS;let pianoLoad=null,kSound=store.get('k.sound','piano');
+function loadPiano(){if(pianoLoad)return pianoLoad;const c=ac();
+  pianoLoad=Promise.all(PS.map(s=>fetch('piano/'+s.f+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>c.decodeAudioData(b,ok,no))).then(buf=>{s.buf=buf}).catch(()=>{})));return pianoLoad}
+function pianoNote(m,when,dur){const c=ac();let s=null,d=1e9;PS.forEach(x=>{if(x.buf&&Math.abs(x.m-m)<d){d=Math.abs(x.m-m);s=x}});if(!s)return false;
+  const src=c.createBufferSource(),g=c.createGain(),t=c.currentTime+(when||0),D=dur||1.6;src.buffer=s.buf;src.playbackRate.value=Math.pow(2,(m-s.m)/12);
+  g.gain.setValueAtTime(.55,t);g.gain.setValueAtTime(.55,t+D);g.gain.exponentialRampToValueAtTime(.001,t+D+.5);src.connect(g).connect(c.destination);src.start(t);src.stop(t+D+.6);return true}
+const VOICE={'':[0,4,7,12,16],m:[0,3,7,12,15],dim:[0,3,6,12,15]};
+async function strum(chs,gap){
+  if(kSound==='piano'){await loadPiano();const step=gap?gap+.35:0;
+    chs.forEach((ch,j)=>{const r=48+md(ch.pc),iv=VOICE[ch.q]||VOICE[''],t=j*step;pianoNote(r-12,t,step||1.6)||0;
+      [0,iv[1],iv[2],12].forEach((v,k)=>pianoNote(r+v,t+k*.012,step?step-.05:1.6))});
+    if(PS.some(s=>s.buf))return}
+  const c=ac();chs.forEach((ch,j)=>{const iv=VOICE[ch.q]||VOICE[''];const base=40+md(ch.pc-4);iv.forEach((v,k)=>pluck(base+v,j*gap+k*.03))})}
 function renderKeys(){
   const d=KD[kMode];
   document.querySelectorAll('#kmode .seg').forEach(b=>b.classList.toggle('on',b.dataset.k===kMode));
   $('kroots').innerHTML=Array.from({length:12},(_,i)=>`<button class="sm${i===kRoot?' on':''}" data-r="${i}">${kd((FLATK[kMode].includes(i)?KF:KS)[i])}${kMode==='min'?'m':''}</button>`).join('');
   $('ktitle').textContent=`Key of ${kd(kName(kRoot))} ${kMode==='maj'?'major':'minor'}`;
+  document.querySelectorAll('#ksound .seg').forEach(b=>b.classList.toggle('on',b.dataset.snd===kSound));
   $('khide').textContent=kHide?'Show names':'Hide names';$('khide').classList.toggle('on',kHide);
   const nx=d.nx[kSel];
   $('kgrid').innerHTML=d.st.map((_,i)=>{const c=kChord(i),cls=['kc',i===kSel?'sel':'',nx.includes(i)&&i!==kSel?('nx '+(nx[0]===i?'nx1':'nx2')):'',kHide&&!kRev.has(i)&&i!==kSel?'hid':''].join(' ');
@@ -719,6 +745,7 @@ $('kmode').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;kMode=b
 $('kroots').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;kRoot=+b.dataset.r;store.set('k.root',kRoot);kSel=0;kRev.clear();renderKeys();if(qScope==='key')newQ()};
 $('kgrid').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;kSel=+b.dataset.i;kRev.add(kSel);renderKeys();strum([kChord(kSel)],0)};
 $('kbor').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const [iv,q]=b.dataset.b.split('|');strum([{pc:md(kRoot+ +iv),q}],0)};
+$('ksound').onclick=e=>{const b=e.target.closest('[data-snd]');if(!b)return;kSound=b.dataset.snd;store.set('k.sound',kSound);renderKeys();if(kSound==='piano')loadPiano()};
 $('khide').onclick=()=>{kHide=!kHide;kRev.clear();renderKeys()};
 $('kplay').onclick=()=>strum([kChord(kSel)],0);
 $('kfb').onclick=()=>{const c=kChord(kSel);root=c.pc;ty=c.q==='m'?1:c.q==='dim'?TYPES.length-1:0;store.set('fb.root',root);store.set('fb.ty',ty);location.hash='fretboard';view('fretboard')};
@@ -730,7 +757,7 @@ function newQ(){
   const save=kRoot;kRoot=r;const c=kChord(i),opts=new Set([dir?kSym(c):c.num]);
   while(opts.size<4){const j=Math.floor(Math.random()*7);opts.add(dir?kSym(kChord(j)):d.num[j])}
   const key=`${kd(kName(r))}${mode==='min'?' minor':''}`;
-  $('qq').textContent=dir?`Key of ${key}: what's the ${c.num}?`:`Key of ${key}: ${kSym(c)} is which number?`;
+  $('qq').textContent=dir?`Key of ${key}: what's the ${c.num}?`:`Key of ${key}: ${kd(kSym(c))} is which number?`;
   qA=dir?kSym(c):c.num;kRoot=save;
   $('qopts').innerHTML=[...opts].sort(()=>Math.random()-.5).map(o=>`<button data-o="${esc(o)}">${esc(kd(o))}</button>`).join('');qLock=false;
 }
@@ -740,6 +767,33 @@ $('qopts').onclick=e=>{const b=e.target.closest('[data-o]');if(!b||qLock)return;
   b.classList.add(ok?'ok':'no');if(!ok)$('qopts').querySelector(`[data-o="${CSS.escape(qA)}"]`).classList.add('ok');qStat();setTimeout(newQ,ok?650:1400)};
 $('qscope').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;qScope=b.dataset.s;document.querySelectorAll('#qscope .seg').forEach(x=>x.classList.toggle('on',x===b));newQ()};
 newQ();qStat();
+
+/* ear training */
+let eMode='mm',eLvl=1,eQ=null,eLock=false,eSt={mm:{s:0,best:store.get('e.best.mm',0),ok:0,n:0},loop:{s:0,best:store.get('e.best.loop',0),ok:0,n:0}};
+const MAJ=KD.maj;
+function eNew(){
+  eLock=false;$('ereveal').textContent='';
+  if(eMode==='mm'){const r=Math.floor(Math.random()*12),q=Math.random()<.5?'':'m';eQ={chs:[{pc:r,q}],ans:q?'Minor':'Major',root:r};
+    $('eq').textContent='Is this chord major or minor?';$('eopts').innerHTML=['Major','Minor'].map(o=>`<button data-o="${o}">${o}</button>`).join('');}
+  else{const r=kRoot,minDeg=eLvl===1?5:[1,2,5][Math.floor(Math.random()*3)],p=Math.floor(Math.random()*4),seq=[];
+    for(let i=0;i<4;i++){if(i===p){seq.push(minDeg);continue}const pool=[0,3,4].filter(d=>d!==seq[i-1]);seq.push(i===0?0:pool[Math.floor(Math.random()*pool.length)])}
+    if(p===0)seq[1]=seq[1]===0?3:seq[1];
+    eQ={chs:seq.map(d=>({pc:md(r+MAJ.st[d]),q:MAJ.q[d],num:MAJ.num[d]})),ans:String(p+1)};
+    $('eq').textContent=`Key of ${kd(KS[kRoot])}: which chord is the minor one?`;$('eopts').innerHTML=['1','2','3','4'].map(o=>`<button data-o="${o}">Chord ${o}</button>`).join('');}
+  $('ehint').hidden=eMode!=='mm';eStat();
+}
+const ePlay=()=>{if(!eQ)eNew();strum(eQ.chs,eMode==='loop'?.85:0)};
+function eStat(){const s=eSt[eMode];$('estreak').textContent='Streak '+s.s;$('ebest').textContent='Best '+s.best;$('eacc').textContent=s.ok+' / '+s.n}
+$('eplay').onclick=ePlay;
+$('ehint').onclick=()=>{if(!eQ)eNew();const r=eQ.root;strum([{pc:r,q:''},{pc:r,q:'m'}],.6)};
+$('eopts').onclick=e=>{const b=e.target.closest('[data-o]');if(!b||eLock||!eQ)return;eLock=true;const s=eSt[eMode];s.n++;
+  const ok=b.dataset.o===eQ.ans;if(ok){s.ok++;s.s++;if(s.s>s.best){s.best=s.s;store.set('e.best.'+eMode,s.best)}}else s.s=0;
+  b.classList.add(ok?'ok':'no');if(!ok)$('eopts').querySelector(`[data-o="${eQ.ans}"]`).classList.add('ok');
+  $('ereveal').innerHTML=(ok?'<b style="color:var(--ok)">Nice.</b> ':'<b style="color:var(--warn)">Not quite.</b> ')+(eMode==='mm'?`That was ${kd(KS[eQ.root])}${eQ.ans==='Minor'?' minor':' major'}.`:`${eQ.chs.map(c=>kd(KS[c.pc]+c.q)+' ('+c.num+')').join(' → ')}`);
+  eStat();setTimeout(()=>{eNew();ePlay()},ok?1300:2600)};
+$('emode').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;eMode=b.dataset.e;document.querySelectorAll('#emode .seg').forEach(x=>x.classList.toggle('on',x===b));$('elvl').hidden=eMode!=='loop';eQ=null;eNew()};
+$('elvl').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;eLvl=+b.dataset.l;document.querySelectorAll('#elvl .seg').forEach(x=>x.classList.toggle('on',x===b));eQ=null;eNew()};
+eNew();
 
 const VIEWS=['tuner','fretboard','keys','songs'];let curView='tuner';
 function view(v){if(!VIEWS.includes(v))v='tuner';curView=v;
