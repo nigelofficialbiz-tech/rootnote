@@ -60,6 +60,13 @@ label{font-size:13px;color:var(--mute)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .foot{font-size:13px;color:var(--mute);margin-top:24px}
 [hidden]{display:none!important}
+.kstrip{margin-top:10px}
+.kstrip .kl{font-size:12px;color:var(--mute);font-weight:700;margin-bottom:4px}
+.kstrip .kr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.kstrip button{font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:3px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.kstrip i{font-style:normal;font-size:10px;font-weight:800;color:var(--mute)}
+.kstrip b{font-size:13px;font-weight:800;white-space:nowrap}
+.kstrip button.on{background:var(--acc);border-color:var(--acc);color:#fff}.kstrip button.on i{color:#fff}
 .lcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-top:10px;padding:0 14px}
 .lcard summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 0;cursor:pointer;font-weight:800;font-size:16px}
 .lcard summary::-webkit-details-marker{display:none}
@@ -235,6 +242,7 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
 <div id="fretinfo">Tap any dot to hear it</div>
 <div class="neckwrap" id="neck"></div>
 <div class="legend" id="legend"></div>
+<div class="kstrip" id="kstrip"></div>
 <div class="row">
   <button class="btn" id="strum">▶ Strum chord</button>
   <button class="btn on" id="addtog">Add-on notes: on</button>
@@ -432,6 +440,20 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
   <li>They make the bass walk: <b>A → A/G♯ → F♯m</b> steps down A → G♯ → F♯.</li>
   <li>Most common: <b>G → D/F♯ → Em</b> (bass G → F♯ → E).</li>
   <li>To play one: make the chord, put the bass note on the low E or A string, and don't strum anything lower.</li></ul>
+  <table><tr><th>Chord</th><th>Shape (low E → high e)</th><th>Use</th></tr>
+  <tr><td><b>D/F♯</b></td><td>2 x 0 2 3 2</td><td>G → D/F♯ → Em</td></tr>
+  <tr><td><b>G/F♯</b></td><td>2 x 0 0 0 3</td><td>G → G/F♯ → Em</td></tr></table>
+  <ul><li>The note after the slash only sets the bass. D/F♯ is still a major chord doing the V's job, and slash chords are never secretly minors.</li>
+  <li><b>Bass in the chord</b> (D/F♯, F♯ is D's 3rd) = an inversion. <b>Bass outside the chord</b> (G/F♯, F♯ is G's 7th) = extra colour.</li></ul>
+  <h4>The walk-down works in every key</h4>
+  <p><b>I → V/7 → vi → vi/5 → IV</b>, with the bass stepping down the key's scale.</p>
+  <table><tr><th>Key</th><th>Walk-down</th></tr>
+  <tr><td>C</td><td>C → G/B → Am → Am/G → F</td></tr>
+  <tr><td>G</td><td>G → D/F♯ → Em → Em/D → C</td></tr>
+  <tr><td>D</td><td>D → A/C♯ → Bm → Bm/A → G</td></tr>
+  <tr><td>A</td><td>A → E/G♯ → F♯m → F♯m/E → D</td></tr>
+  <tr><td>E</td><td>E → B/D♯ → C♯m → C♯m/B → A</td></tr></table>
+  <div class="rule">The bass may only step through notes of the key's scale.</div>
   <h4>Too hard? Strip it back</h4>
   <ul><li>Aadd9 → A, E9 → E7 → E, Cmaj7 → C.</li><li>Slash chord: play just the chord before the slash.</li></ul>
   </div></details>
@@ -659,6 +681,17 @@ $('types').innerHTML=TYPES.map((t,i)=>`<button class="sm" data-t="${i}">${t.n}</
 $('boxes').innerHTML=BOXES.map((b,i)=>`<button class="sm" data-b="${i}">${b?`Frets ${b[0]}–${b[1]}`:'Whole neck'}</button>`).join('');
 $('labels').innerHTML=[['int','Intervals (R, 3, 5)'],['note','Note names'],['none','Hidden (quiz me)']].map(([k,v])=>`<button class="sm" data-l="${k}">${v}</button>`).join('');
 
+const MINT=[1,4,6,8];
+let fbKey=store.get('fb.key',null);
+function setFbKey(pc,min){fbKey={pc,min:!!min};store.set('fb.key',fbKey)}
+function stripHTML(){
+  if(!fbKey)fbKey={pc:root,min:MINT.includes(ty)};
+  const mode=fbKey.min?'min':'maj',d=KD[mode],names=(FLATK[mode].includes(fbKey.pc)?KF:KS);
+  const curQ=MINT.includes(ty)?'m':ty===TYPES.length-1?'dim':'';
+  const cells=d.st.map((s,i)=>{const pc=md(fbKey.pc+s),q=d.q[i],on=pc===root&&q===curQ;
+    return `<button data-kpc="${pc}" data-kq="${q}" class="${on?'on':''}"><i>${d.num[i]}</i><b>${kd(names[pc]+(q==='dim'?'°':q))}</b></button>`}).join('');
+  return `<div class="kl">Chords in ${kd(names[fbKey.pc])} ${fbKey.min?'minor':'major'} · tap to show one</div><div class="kr">${cells}</div>`;
+}
 function drawNeck(){
   const t=tuning().s,W=OPEN+FW*FRETS+16,H=TOP+SP*5+46;
   let g=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
@@ -686,6 +719,7 @@ function drawNeck(){
   document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',BOXES[+b.dataset.b]===box));
   document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===lab));
   $('tip').innerHTML=tipText();
+  $('kstrip').innerHTML=stripHTML();
 }
 function tipText(){
   const t=tuning().s,[a,b]=box||[0,5];
@@ -708,11 +742,12 @@ $('neck').onclick=e=>{const g=e.target.closest('g[data-m]');if(!g)return;
   const m=+g.dataset.m,s=+g.dataset.s,f=+g.dataset.f,pc=+g.dataset.pc;pluck(m);
   $('fretinfo').textContent=`${nm(m)}${oc(m)} · ${ORD[s]} string, ${f?'fret '+f:'open'} · ${INTN[pc]}`;
   if(lab==='none'){revealed.add(`${s}-${f}`);drawNeck()}};
-$('roots').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;root=+b.dataset.r;store.set('fb.root',root);revealed.clear();drawNeck()};
-$('types').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;ty=+b.dataset.t;store.set('fb.ty',ty);drawNeck()};
+$('roots').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;root=+b.dataset.r;store.set('fb.root',root);setFbKey(root,MINT.includes(ty));revealed.clear();drawNeck()};
+$('types').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;ty=+b.dataset.t;store.set('fb.ty',ty);setFbKey(root,MINT.includes(ty));drawNeck()};
 $('labels').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;lab=b.dataset.l;store.set('fb.lab',lab);revealed.clear();drawNeck()};
 $('boxes').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;box=BOXES[+b.dataset.b];drawNeck();
   $('neck').scrollLeft=box?Math.max(0,(box[0]?OPEN+FW*(box[0]-1):0)-12):0};
+$('kstrip').onclick=e=>{const b=e.target.closest('[data-kpc]');if(!b)return;root=+b.dataset.kpc;const q=b.dataset.kq;ty=q==='m'?1:q==='dim'?TYPES.length-1:0;store.set('fb.root',root);store.set('fb.ty',ty);revealed.clear();drawNeck()};
 $('addtog').onclick=()=>{adds=!adds;drawNeck()};
 $('strum').onclick=()=>{
   const t=tuning().s,[a,b]=box||[0,4];
@@ -798,7 +833,7 @@ $('sview').onclick=e=>{
   if(t.id==='trp'){sTr=Math.min(6,sTr+1);return renderSong()}
   if(t.id==='tr0'){sTr=0;return renderSong()}
   if(t.dataset.capo!=null){sCapo=+t.dataset.capo;return renderSong()}
-  if(t.dataset.c){const c=pChord(t.dataset.c);if(!c)return;root=c.r;ty=fbType(t.dataset.c);store.set('fb.root',root);store.set('fb.ty',ty);location.hash='fretboard';return view('fretboard')}
+  if(t.dataset.c){const c=pChord(t.dataset.c);if(!c)return;const kc=sCur.key&&pChord(shiftC(sCur.key,sTr-sCapo));if(kc)setFbKey(kc.r,/^m(?!aj)/.test(kc.q));else setFbKey(c.r,/^m(?!aj)/.test(c.q));root=c.r;ty=fbType(t.dataset.c);store.set('fb.root',root);store.set('fb.ty',ty);location.hash='fretboard';return view('fretboard')}
   if(t.id==='sedbtn')return openEdit(sCur);
 };
 let undoT=null,lastRemoved=null;
@@ -906,7 +941,7 @@ $('kbor').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const [i
 $('ksound').onclick=e=>{const b=e.target.closest('[data-snd]');if(!b)return;kSound=b.dataset.snd;store.set('k.sound',kSound);renderKeys();if(kSound==='piano')loadPiano()};
 $('khide').onclick=()=>{kHide=!kHide;kRev.clear();renderKeys()};
 $('kplay').onclick=()=>strum([kChord(kSel)],0);
-$('kfb').onclick=()=>{const c=kChord(kSel);root=c.pc;ty=c.q==='m'?1:c.q==='dim'?TYPES.length-1:0;store.set('fb.root',root);store.set('fb.ty',ty);location.hash='fretboard';view('fretboard')};
+$('kfb').onclick=()=>{const c=kChord(kSel);setFbKey(kRoot,kMode==='min');root=c.pc;ty=c.q==='m'?1:c.q==='dim'?TYPES.length-1:0;store.set('fb.root',root);store.set('fb.ty',ty);location.hash='fretboard';view('fretboard')};
 $('kprogs').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;strum(KD[kMode].pr[+b.dataset.p][1].map(kResolve),.9)};
 /* quiz */
 let qScope='key',qA=null,qLock=false,qSt={s:0,best:store.get('k.best',0),ok:0,n:0};
