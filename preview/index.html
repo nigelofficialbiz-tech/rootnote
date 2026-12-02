@@ -725,7 +725,7 @@ function pianoSVG(){
   const kOf=m=>{const pc=md(m-root);return kind(pc)};
   const fg=pFing?fingers():null,fmap={};
   if(fg&&fg.map){const base=48+root;fg.tones.forEach((t,i)=>{if(fg.map[i])fmap[base+t]=fg.map[i]})}
-  let g=`<svg class="pno" viewBox="0 0 ${W} ${H+(pSteps?24:6)}" role="img" aria-label="Piano keyboard">`;const top=pSteps?22:4;
+  let g=`<svg class="pno" viewBox="0 0 ${W} ${H+(pSteps?24:6)}" role="img" aria-label="Piano keyboard">`;const top=pSteps?24:4;
   const dot=(m,x,y,r,k)=>{const pc=md(m-root),show=lab==='int'?ilab(pc):lab==='note'?nm(m):revealed.has('p'+m)?nm(m):'';
     const fill=k==='r'?'var(--acc)':k==='c'?'var(--ok)':'var(--panel)',tc=k==='a'?'var(--ink)':'#fff';
     return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${k==='a'?'stroke="#7F77DD" stroke-width="2" stroke-dasharray="3 2"':''}/><text x="${x}" y="${y}" dy=".35em" font-size="${show.length>2?9:11}" font-weight="800" fill="${tc}" text-anchor="middle">${show}</text>`};
@@ -734,8 +734,10 @@ function pianoSVG(){
   blacks.forEach(m=>{const x=xb(m),k=kOf(m);g+=`<g data-k="${m}"><rect x="${x}" y="${top}" width="${bw}" height="${bh}" rx="3" fill="#1c1714"/>${k?dot(m,x+bw/2,top+bh-16,8.5,k):''}${fmap[m]?`<text x="${x+bw/2}" y="${top+bh-32}" font-size="12" font-weight="900" fill="#ff9a5c" text-anchor="middle">${fmap[m]}</text>`:''}</g>`});
   if(pSteps){const cx=m=>wk.includes(m%12)?xw(m)+ww/2:xb(m)+bw/2;
     const ms=[];for(let m=lo;m<=hi;m++){const k=kOf(m);if(k==='r'||k==='c')ms.push(m)}
-    for(let i=1;i<ms.length;i++){const d=ms[i]-ms[i-1],x=(cx(ms[i])+cx(ms[i-1]))/2,lb=T().sc?(d===1?'H':d===2?'W':d===3?'W+H':String(d)):String(d);
-      g+=`<text x="${x}" y="15" font-size="11" font-weight="800" fill="${d===1?'var(--warn)':'var(--mute)'}" text-anchor="middle">${lb}</text>`}}
+    for(let i=1;i<ms.length;i++){const d=ms[i]-ms[i-1],pcA=md(ms[i-1]-root);
+      if(!T().sc&&md(ms[i]-root)===0)continue;
+      const x1=cx(ms[i-1]),x2=cx(ms[i]),x=(x1+x2)/2,lb=T().sc?(d===1?'H':d===2?'W':d===3?'W+H':String(d)):'+'+d,col=d===1&&T().sc?'var(--warn)':'var(--mute)';
+      g+=`<path d="M${x1+3} 21V17H${x2-3}V21" fill="none" stroke="${col}" stroke-width="1.2"/><text x="${x}" y="13" font-size="11" font-weight="800" fill="${col}" text-anchor="middle">${lb}</text>`}}
   return g+'</svg>';
 }
 function drawNeck(){
@@ -763,7 +765,7 @@ function drawNeck(){
   const sc=T().sc;
   $('legend').innerHTML=`<span><i class="dot" style="background:var(--acc)"></i>Root (${nm(root)})</span><span><i class="dot" style="background:var(--ok)"></i>${sc?'Scale note':'Chord tone'}</span>${T().a.length?`<span><i class="dot" style="border:2px dashed #7F77DD"></i>${sc?'Blue note':'Add-on (spice)'}</span>`:''}`;
   $('strum').textContent=sc?'▶ Play scale':'▶ Strum chord';
-  if(fbView==='piano'&&pSteps)$('legend').innerHTML+=`<span>${sc?'Top: W = whole step, H = half step':'Top: half steps between chord notes'}</span>`;
+  if(fbView==='piano'&&pSteps)$('legend').innerHTML+=`<span>${sc?'Top: W = 2 keys, H = next key':'Top: +4 / +3 = keys from one chord note to the next'}</span>`;
   $('addtog').textContent='Add-on notes: '+(adds?'on':'off');$('addtog').classList.toggle('on',adds);
   document.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on',+b.dataset.r===root));
   document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===ty));
