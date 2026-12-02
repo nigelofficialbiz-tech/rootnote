@@ -469,6 +469,16 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
   <tr><td>A</td><td>A → E/G♯ → F♯m → F♯m/E → D</td></tr>
   <tr><td>E</td><td>E → B/D♯ → C♯m → C♯m/B → A</td></tr></table>
   <div class="rule">The bass may only step through notes of the key's scale.</div>
+  <h4>Sus chords: the "suspended" chord</h4>
+  <ul><li>Take a major chord and swap its 3rd for the <b>2</b> (sus2) or the <b>4</b> (sus4). With no 3rd, the chord is neither happy nor sad. It just hangs.</li>
+  <li>The ear wants it to settle, so sus usually <b>resolves back</b> to the plain chord: Dsus4 → D (4 falls to 3), Dsus2 → D (2 rises to 3).</li>
+  <li>Easy shapes: Dsus2 <b>x x 0 2 3 0</b>, Dsus4 <b>x x 0 2 3 3</b>, Asus2 <b>x 0 2 2 0 0</b>, Asus4 <b>x 0 2 2 3 0</b>.</li>
+  <li>Your Open Esus2 tuning (In Your Atmosphere) is an Esus2 chord on the open strings: E B E F♯ B E, with no G♯. That's why it rings so open and dreamy.</li></ul>
+  <h4>Diminished chords</h4>
+  <ul><li>Root, ♭3, ♭5: two minor 3rds stacked (+3, +3). It sounds tense, like something's about to happen.</li>
+  <li>In every major key, the <b>vii°</b> is diminished (B° in C, D♯° in E). It's one fret below home and pulls straight up to the I.</li>
+  <li>It's used as a <b>passing chord</b> to glide between two chords: C → C♯° → Dm, the bass climbing one fret at a time.</li>
+  <li>Easy shape: Bdim <b>x 2 3 4 3 x</b>. Slide it up or down to move it.</li></ul>
   <h4>Too hard? Strip it back</h4>
   <ul><li>Aadd9 → A, E9 → E7 → E, Cmaj7 → C.</li><li>Slash chord: play just the chord before the slash.</li></ul>
   </div></details>
@@ -528,7 +538,7 @@ const nm=m=>NAMES[((m%12)+12)%12], oc=m=>Math.floor(m/12)-1;
 const PRESETS=[
  {n:'Standard',s:[40,45,50,55,59,64]},
  {n:'Open D',s:[38,45,50,54,57,62]},
- {n:'Atmosphere',s:[40,47,52,54,59,64]},
+ {n:'Open Esus2',s:[40,47,52,54,59,64]},
  {n:'Half-step down',s:[39,44,49,54,58,63]},
  {n:'Drop D',s:[38,45,50,55,59,64]},
  {n:'DADGAD',s:[38,45,50,55,57,62]},
@@ -537,7 +547,7 @@ const PRESETS=[
  {n:'Drop C',s:[36,43,48,53,57,62]}];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let custom=store.get('tuner.custom',[]);
-let cur=store.get('tuner.cur','Standard');
+let cur=store.get('tuner.cur','Standard');if(cur==='Atmosphere'){cur='Open Esus2';store.set('tuner.cur',cur)}
 let A4=store.get('tuner.a4',440);
 let auto=true, sel=0, done=new Set(), listening=false;
 const $=id=>document.getElementById(id);
@@ -677,7 +687,10 @@ const TYPES=[
  {n:'Minor pentatonic',t:[0,3,5,7,10],a:[6],sc:1},
  {n:'Major scale',t:[0,2,4,5,7,9,11],a:[],sc:1},
  {n:'Natural minor',t:[0,2,3,5,7,8,10],a:[],sc:1},
- {n:'dim',t:[0,3,6],a:[9]}];
+ {n:'Diminished',t:[0,3,6],a:[9]},
+ {n:'sus2',t:[0,2,7],a:[5,9]},
+ {n:'sus4',t:[0,5,7],a:[2,9]}];
+const DIM=9,SUS2=10,SUS4=11,TORDER=[0,1,2,3,4,SUS2,SUS4,DIM,5,6,7,8];
 const INT=['R','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'];
 const INTN=['root','flat 2nd','2nd / 9th','minor 3rd','major 3rd','4th','flat 5th (blue note)','5th','flat 6th','6th','flat 7th','major 7th'];
 const BOXES=[null,[0,4],[2,6],[4,8],[7,10],[9,13],[12,15]];
@@ -687,12 +700,12 @@ const FW=56,OPEN=44,TOP=22,SP=31,FRETS=15;
 const fx=f=>f===0?OPEN/2:OPEN+FW*(f-.5);
 const T=()=>TYPES[ty];
 const kind=pc=>pc===0?'r':T().t.includes(pc)?'c':(adds&&T().a.includes(pc))?'a':'';
-const ilab=pc=>pc===2&&!T().sc?'9':INT[pc];
+const ilab=pc=>pc===2&&!T().sc&&ty!==SUS2?'9':INT[pc];
 const strName=s=>`${ORD[s]} string (${nm(tuning().s[s])})`;
 const chordName=()=>nm(root)+(T().sc?' '+T().n:T().n==='Major'?'':T().n==='Minor'?'m':T().n);
 
 $('roots').innerHTML=NAMES.map((n,i)=>`<button class="sm" data-r="${i}">${n}</button>`).join('');
-$('types').innerHTML=TYPES.map((t,i)=>`<button class="sm" data-t="${i}">${t.n}</button>`).join('');
+$('types').innerHTML=TORDER.map(i=>`<button class="sm" data-t="${i}">${TYPES[i].n}</button>`).join('');
 $('boxes').innerHTML=BOXES.map((b,i)=>`<button class="sm" data-b="${i}">${b?`Frets ${b[0]}–${b[1]}`:'Whole neck'}</button>`).join('');
 $('labels').innerHTML=[['int','Intervals (R, 3, 5)'],['note','Note names'],['none','Hidden (quiz me)']].map(([k,v])=>`<button class="sm" data-l="${k}">${v}</button>`).join('');
 
@@ -765,7 +778,7 @@ function drawNeck(){
   const sc=T().sc;
   $('legend').innerHTML=`<span><i class="dot" style="background:var(--acc)"></i>Root (${nm(root)})</span><span><i class="dot" style="background:var(--ok)"></i>${sc?'Scale note':'Chord tone'}</span>${T().a.length?`<span><i class="dot" style="border:2px dashed #7F77DD"></i>${sc?'Blue note':'Add-on (spice)'}</span>`:''}`;
   $('strum').textContent=sc?'▶ Play scale':'▶ Strum chord';
-  if(fbView==='piano'&&pSteps)$('legend').innerHTML+=`<span>${sc?'Top: W = 2 keys, H = next key':'Top: +4 / +3 = keys from one chord note to the next'}</span>`;
+  if(fbView==='piano'&&pSteps)$('legend').innerHTML+=`<span>${sc?'Top: H = move 1 key · W = move 2 keys':'Top: count keys from one chord note to the next'}</span>`;
   $('addtog').textContent='Add-on notes: '+(adds?'on':'off');$('addtog').classList.toggle('on',adds);
   document.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on',+b.dataset.r===root));
   document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===ty));
@@ -825,8 +838,8 @@ const shiftC=(s,k)=>{const c=pChord(s);return c?SN[md(c.r+k)]+c.q+(c.b!=null?'/'
 const qcls=q=>/dim|aug|\+|°|ø/.test(q)?'x':/^m(?!aj)/.test(q)?(/^m7/.test(q)?'m7':'m'):/^(maj7|M7|Δ)/.test(q)?'maj7':/^(7|9|11|13)/.test(q)?'7':'maj';
 const EASY={maj:[0,2,4,7,9],m:[9,4,2],'7':[9,11,0,2,4,7],maj7:[0,5,7,9,2],m7:[9,4,2,11],x:[]};
 const isEasy=s=>{const c=pChord(s);return !!c&&EASY[qcls(c.q)].includes(c.r)};
-const fbType=s=>{const c=pChord(s);if(!c)return 0;const k=qcls(c.q);return k==='m7'?4:k==='maj7'?3:k==='m'?1:k==='7'?2:0};
-let songs=store.get('rn.songs',[]),catalog=[],sMode='lib',sFilter='all',sCur=null,sCapo=0,sTr=0,metro=null,editing=null;
+const fbType=s=>{const c=pChord(s);if(!c)return 0;if(/^sus2/.test(c.q))return SUS2;if(/^(7)?sus/.test(c.q))return SUS4;if(/dim|°/.test(c.q))return DIM;const k=qcls(c.q);return k==='m7'?4:k==='maj7'?3:k==='m'?1:k==='7'?2:0};
+let songs=store.get('rn.songs',[]).map(s=>s.tn==='Atmosphere'?{...s,tn:'Open Esus2'}:s),catalog=[],sMode='lib',sFilter='all',sCur=null,sCapo=0,sTr=0,metro=null,editing=null;
 const saveSongs=()=>store.set('rn.songs',songs);
 const allCh=s=>[...new Set(s.secs.flatMap(x=>x[1].split(/\s+/).filter(Boolean)))];
 function easeAt(s,c){const ch=allCh(s).map(x=>shiftC(x,s.capo+sTr-c));if(!ch.length)return 0;return Math.round(100*ch.filter(isEasy).length/ch.length)}
@@ -923,7 +936,7 @@ $('sq').oninput=renderList;$('ssort').onchange=()=>{store.set('rn.sort',$('ssort
 $('ssort').value=store.get('rn.sort','artist');
 $('stools').onclick=()=>{const c=$('toolcard');c.hidden=!c.hidden;$('bjson').value=JSON.stringify(songs)};
 $('smode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;sMode=b.dataset.m;sFilter='all';document.querySelectorAll('#smode .seg').forEach(x=>x.classList.toggle('on',x===b));$('sadd').hidden=sMode==='cat';renderList()};
-fetch('catalog.json').then(r=>r.json()).then(d=>{catalog=(d.songs||[]).filter(s=>s&&s.id&&s.t);if(curView==='songs'&&!sCur)renderList()}).catch(()=>{});
+fetch('catalog.json').then(r=>r.json()).then(d=>{catalog=(d.songs||[]).filter(s=>s&&s.id&&s.t);let ch=0;songs=songs.map(s=>{const c=!s.edited&&catalog.find(x=>x.id===s.id);if(!c)return s;ch=1;return {...c,fav:s.fav,added:s.added}});if(ch)saveSongs();if(curView==='songs'&&!sCur)renderList()}).catch(()=>{});
 $('bcopy').onclick=async()=>{$('bjson').value=JSON.stringify(songs);try{await navigator.clipboard.writeText($('bjson').value);$('pmsg').textContent='Backup copied. Paste it into Notes to keep it safe.'}catch(e){$('bjson').select();$('pmsg').textContent='Select the text above and copy it.'}};
 $('brestore').onclick=()=>{try{const d=JSON.parse($('bjson').value);if(!Array.isArray(d))throw 0;songs=d.filter(s=>s&&s.id&&s.t&&Array.isArray(s.secs));saveSongs();renderList();$('pmsg').textContent=`Restored ${songs.length} songs.`}catch(e){$('pmsg').textContent='That doesn\'t look like a Root Note backup.'}};
 function openEdit(s){
@@ -938,7 +951,7 @@ $('ecancel').onclick=()=>editing?openSong(editing.id):closeSong();
 $('esave').onclick=()=>{
   const t=$('et').value.trim(),a=$('ea').value.trim();if(!t||!a){$('et').focus();$('etitle').textContent='Title and artist are needed';return}
   const secs=$('es').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=/^([^:]+):\s*(.*)$/.exec(l);return m?[m[1].trim(),m[2].trim()]:['Chords',l]}).filter(x=>x[1]);
-  const rec={id:editing?editing.id:('u-'+Date.now().toString(36)),t,a,bpm:+$('eb').value||0,key:$('ek').value.trim(),tn:$('etn').value,capo:Math.max(0,Math.min(11,+$('ec').value||0)),secs,note:$('en').value.trim(),fav:editing?editing.fav:false,added:editing?editing.added:Date.now()};
+  const rec={id:editing?editing.id:('u-'+Date.now().toString(36)),t,a,bpm:+$('eb').value||0,key:$('ek').value.trim(),tn:$('etn').value,capo:Math.max(0,Math.min(11,+$('ec').value||0)),secs,note:$('en').value.trim(),fav:editing?editing.fav:false,added:editing?editing.added:Date.now(),edited:true};
   if(editing){songs[songs.findIndex(s=>s.id===editing.id)]=rec}else songs.push(rec);
   saveSongs();openSong(rec.id);
 };
@@ -1001,7 +1014,7 @@ $('kbor').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const [i
 $('ksound').onclick=e=>{const b=e.target.closest('[data-snd]');if(!b)return;kSound=b.dataset.snd;store.set('k.sound',kSound);renderKeys();if(kSound==='piano')loadPiano()};
 $('khide').onclick=()=>{kHide=!kHide;kRev.clear();renderKeys()};
 $('kplay').onclick=()=>strum([kChord(kSel)],0);
-$('kfb').onclick=()=>{const c=kChord(kSel);setFbKey(kRoot,kMode==='min');root=c.pc;ty=c.q==='m'?1:c.q==='dim'?TYPES.length-1:0;store.set('fb.root',root);store.set('fb.ty',ty);location.hash='fretboard';view('fretboard')};
+$('kfb').onclick=()=>{const c=kChord(kSel);setFbKey(kRoot,kMode==='min');root=c.pc;ty=c.q==='m'?1:c.q==='dim'?DIM:0;store.set('fb.root',root);store.set('fb.ty',ty);location.hash='fretboard';view('fretboard')};
 $('kprogs').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;strum(KD[kMode].pr[+b.dataset.p][1].map(kResolve),.9)};
 /* quiz */
 let qScope='key',qA=null,qLock=false,qSt={s:0,best:store.get('k.best',0),ok:0,n:0};
