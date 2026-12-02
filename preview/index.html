@@ -60,6 +60,14 @@ label{font-size:13px;color:var(--mute)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .foot{font-size:13px;color:var(--mute);margin-top:24px}
 [hidden]{display:none!important}
+#v-fret #fretinfo{margin-top:2px;font-size:14px;min-height:1.4em}
+#v-fret .neckwrap{margin-top:6px}
+#v-fret .legend{margin-top:6px;font-size:12px;gap:10px}
+#v-fret .kstrip{margin-top:8px}
+.pk{margin-top:4px}.pk>span{display:block;font-size:12px;color:var(--mute);font-weight:700;line-height:1.3}
+.fbrow{padding:4px 0 2px;margin:0 -16px;padding-inline:16px}
+.fbrow .sm{min-height:36px;font-size:14px;border-radius:99px;padding:0 13px}
+#roots .sm{min-width:44px}
 .kstrip{margin-top:10px}
 .kstrip .kl{font-size:12px;color:var(--mute);font-weight:700;margin-bottom:4px}
 .kstrip .kr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -243,15 +251,13 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
 <div class="neckwrap" id="neck"></div>
 <div class="legend" id="legend"></div>
 <div class="kstrip" id="kstrip"></div>
+<div class="pk"><span>Chord / scale</span><div class="flt fbrow" id="types"></div></div>
+<div class="pk"><span>Root</span><div class="flt fbrow" id="roots"></div></div>
 <div class="row">
   <button class="btn" id="strum">▶ Strum chord</button>
   <button class="btn on" id="addtog">Add-on notes: on</button>
 </div>
 <div class="card tipcard" id="tip"></div>
-<h2>Root note</h2>
-<div class="grid6" id="roots"></div>
-<h2>Chord or scale</h2>
-<div class="wrap" id="types"></div>
 <h2>Zoom to a box</h2>
 <div class="wrap" id="boxes"></div>
 <h2>Labels</h2>
@@ -668,7 +674,7 @@ const INTN=['root','flat 2nd','2nd / 9th','minor 3rd','major 3rd','4th','flat 5t
 const BOXES=[null,[0,4],[2,6],[4,8],[7,10],[9,13],[12,15]];
 const ORD=['6th','5th','4th','3rd','2nd','1st'];
 let root=store.get('fb.root',4),ty=store.get('fb.ty',0),box=null,lab=store.get('fb.lab','int'),adds=true,revealed=new Set();
-const FW=58,OPEN=46,TOP=28,SP=36,FRETS=15;
+const FW=56,OPEN=44,TOP=22,SP=31,FRETS=15;
 const fx=f=>f===0?OPEN/2:OPEN+FW*(f-.5);
 const T=()=>TYPES[ty];
 const kind=pc=>pc===0?'r':T().t.includes(pc)?'c':(adds&&T().a.includes(pc))?'a':'';
