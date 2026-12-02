@@ -759,11 +759,11 @@ function drawNeck(){
   $('neck').innerHTML=pv?pianoSVG():g+'</svg>';
   document.querySelectorAll('#fbview .seg').forEach(b=>b.classList.toggle('on',b.dataset.fv===fbView));
   $('popts').hidden=!pv;$('gonly').hidden=pv;$('tip').hidden=pv;
-  $('psteps').classList.toggle('on',pSteps);
-  if(pv&&pSteps)$('legend').innerHTML+=`<span>${sc?'Top: W = whole step, H = half step':'Top: half steps between chord notes'}</span>`;$('pfing').classList.toggle('on',pFing);
+  $('psteps').classList.toggle('on',pSteps);$('pfing').classList.toggle('on',pFing);
   const sc=T().sc;
   $('legend').innerHTML=`<span><i class="dot" style="background:var(--acc)"></i>Root (${nm(root)})</span><span><i class="dot" style="background:var(--ok)"></i>${sc?'Scale note':'Chord tone'}</span>${T().a.length?`<span><i class="dot" style="border:2px dashed #7F77DD"></i>${sc?'Blue note':'Add-on (spice)'}</span>`:''}`;
   $('strum').textContent=sc?'▶ Play scale':'▶ Strum chord';
+  if(fbView==='piano'&&pSteps)$('legend').innerHTML+=`<span>${sc?'Top: W = whole step, H = half step':'Top: half steps between chord notes'}</span>`;
   $('addtog').textContent='Add-on notes: '+(adds?'on':'off');$('addtog').classList.toggle('on',adds);
   document.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on',+b.dataset.r===root));
   document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===ty));
