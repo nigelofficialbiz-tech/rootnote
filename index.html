@@ -248,7 +248,7 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
   <input id="a4" type="number" min="430" max="450" step="1" value="440" style="width:96px">
 </div>
 <p class="foot">Tip: pluck one string at a time and let it ring. Green and locked means you're within ±3 cents.</p>
-<p class="foot" style="margin-top:4px">Root Note v2.0</p>
+<p class="foot" style="margin-top:4px">Root Note v2.1</p>
 </div>
 
 <div id="v-fret" hidden>
@@ -469,6 +469,16 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
   <tr><td>A</td><td>A → E/G♯ → F♯m → F♯m/E → D</td></tr>
   <tr><td>E</td><td>E → B/D♯ → C♯m → C♯m/B → A</td></tr></table>
   <div class="rule">The bass may only step through notes of the key's scale.</div>
+  <h4>Sus chords: the "suspended" chord</h4>
+  <ul><li>Take a major chord and swap its 3rd for the <b>2</b> (sus2) or the <b>4</b> (sus4). With no 3rd, the chord is neither happy nor sad. It just hangs.</li>
+  <li>The ear wants it to settle, so sus usually <b>resolves back</b> to the plain chord: Dsus4 → D (4 falls to 3), Dsus2 → D (2 rises to 3).</li>
+  <li>Easy shapes: Dsus2 <b>x x 0 2 3 0</b>, Dsus4 <b>x x 0 2 3 3</b>, Asus2 <b>x 0 2 2 0 0</b>, Asus4 <b>x 0 2 2 3 0</b>.</li>
+  <li>Your Open Esus2 tuning (In Your Atmosphere) is an Esus2 chord on the open strings: E B E F♯ B E, with no G♯. That's why it rings so open and dreamy.</li></ul>
+  <h4>Diminished chords</h4>
+  <ul><li>Root, ♭3, ♭5: two minor 3rds stacked (+3, +3). It sounds tense, like something's about to happen.</li>
+  <li>In every major key, the <b>vii°</b> is diminished (B° in C, D♯° in E). It's one fret below home and pulls straight up to the I.</li>
+  <li>It's used as a <b>passing chord</b> to glide between two chords: C → C♯° → Dm, the bass climbing one fret at a time.</li>
+  <li>Easy shape: Bdim <b>x 2 3 4 3 x</b>. Slide it up or down to move it.</li></ul>
   <h4>Too hard? Strip it back</h4>
   <ul><li>Aadd9 → A, E9 → E7 → E, Cmaj7 → C.</li><li>Slash chord: play just the chord before the slash.</li></ul>
   </div></details>
@@ -528,7 +538,7 @@ const nm=m=>NAMES[((m%12)+12)%12], oc=m=>Math.floor(m/12)-1;
 const PRESETS=[
  {n:'Standard',s:[40,45,50,55,59,64]},
  {n:'Open D',s:[38,45,50,54,57,62]},
- {n:'Atmosphere',s:[40,47,52,54,59,64]},
+ {n:'Open Esus2',s:[40,47,52,54,59,64]},
  {n:'Half-step down',s:[39,44,49,54,58,63]},
  {n:'Drop D',s:[38,45,50,55,59,64]},
  {n:'DADGAD',s:[38,45,50,55,57,62]},
@@ -537,7 +547,7 @@ const PRESETS=[
  {n:'Drop C',s:[36,43,48,53,57,62]}];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let custom=store.get('tuner.custom',[]);
-let cur=store.get('tuner.cur','Standard');
+let cur=store.get('tuner.cur','Standard');if(cur==='Atmosphere'){cur='Open Esus2';store.set('tuner.cur',cur)}
 let A4=store.get('tuner.a4',440);
 let auto=true, sel=0, done=new Set(), listening=false;
 const $=id=>document.getElementById(id);
@@ -677,7 +687,10 @@ const TYPES=[
  {n:'Minor pentatonic',t:[0,3,5,7,10],a:[6],sc:1},
  {n:'Major scale',t:[0,2,4,5,7,9,11],a:[],sc:1},
  {n:'Natural minor',t:[0,2,3,5,7,8,10],a:[],sc:1},
- {n:'dim',t:[0,3,6],a:[9]}];
+ {n:'Diminished',t:[0,3,6],a:[9]},
+ {n:'sus2',t:[0,2,7],a:[5,9]},
+ {n:'sus4',t:[0,5,7],a:[2,9]}];
+const DIM=9,SUS2=10,SUS4=11,TORDER=[0,1,2,3,4,SUS2,SUS4,DIM,5,6,7,8];
 const INT=['R','♭2','2','♭3','3','4','♭5','5','♭6','6','♭7','7'];
 const INTN=['root','flat 2nd','2nd / 9th','minor 3rd','major 3rd','4th','flat 5th (blue note)','5th','flat 6th','6th','flat 7th','major 7th'];
 const BOXES=[null,[0,4],[2,6],[4,8],[7,10],[9,13],[12,15]];
@@ -687,12 +700,12 @@ const FW=56,OPEN=44,TOP=22,SP=31,FRETS=15;
 const fx=f=>f===0?OPEN/2:OPEN+FW*(f-.5);
 const T=()=>TYPES[ty];
 const kind=pc=>pc===0?'r':T().t.includes(pc)?'c':(adds&&T().a.includes(pc))?'a':'';
-const ilab=pc=>pc===2&&!T().sc?'9':INT[pc];
+const ilab=pc=>pc===2&&!T().sc&&ty!==SUS2?'9':INT[pc];
 const strName=s=>`${ORD[s]} string (${nm(tuning().s[s])})`;
 const chordName=()=>nm(root)+(T().sc?' '+T().n:T().n==='Major'?'':T().n==='Minor'?'m':T().n);
 
 $('roots').innerHTML=NAMES.map((n,i)=>`<button class="sm" data-r="${i}">${n}</button>`).join('');
-$('types').innerHTML=TYPES.map((t,i)=>`<button class="sm" data-t="${i}">${t.n}</button>`).join('');
+$('types').innerHTML=TORDER.map(i=>`<button class="sm" data-t="${i}">${TYPES[i].n}</button>`).join('');
 $('boxes').innerHTML=BOXES.map((b,i)=>`<button class="sm" data-b="${i}">${b?`Frets ${b[0]}–${b[1]}`:'Whole neck'}</button>`).join('');
 $('labels').innerHTML=[['int','Intervals (R, 3, 5)'],['note','Note names'],['none','Hidden (quiz me)']].map(([k,v])=>`<button class="sm" data-l="${k}">${v}</button>`).join('');
 
@@ -725,7 +738,7 @@ function pianoSVG(){
   const kOf=m=>{const pc=md(m-root);return kind(pc)};
   const fg=pFing?fingers():null,fmap={};
   if(fg&&fg.map){const base=48+root;fg.tones.forEach((t,i)=>{if(fg.map[i])fmap[base+t]=fg.map[i]})}
-  let g=`<svg class="pno" viewBox="0 0 ${W} ${H+(pSteps?24:6)}" role="img" aria-label="Piano keyboard">`;const top=pSteps?22:4;
+  let g=`<svg class="pno" viewBox="0 0 ${W} ${H+(pSteps?24:6)}" role="img" aria-label="Piano keyboard">`;const top=pSteps?24:4;
   const dot=(m,x,y,r,k)=>{const pc=md(m-root),show=lab==='int'?ilab(pc):lab==='note'?nm(m):revealed.has('p'+m)?nm(m):'';
     const fill=k==='r'?'var(--acc)':k==='c'?'var(--ok)':'var(--panel)',tc=k==='a'?'var(--ink)':'#fff';
     return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${k==='a'?'stroke="#7F77DD" stroke-width="2" stroke-dasharray="3 2"':''}/><text x="${x}" y="${y}" dy=".35em" font-size="${show.length>2?9:11}" font-weight="800" fill="${tc}" text-anchor="middle">${show}</text>`};
@@ -734,8 +747,10 @@ function pianoSVG(){
   blacks.forEach(m=>{const x=xb(m),k=kOf(m);g+=`<g data-k="${m}"><rect x="${x}" y="${top}" width="${bw}" height="${bh}" rx="3" fill="#1c1714"/>${k?dot(m,x+bw/2,top+bh-16,8.5,k):''}${fmap[m]?`<text x="${x+bw/2}" y="${top+bh-32}" font-size="12" font-weight="900" fill="#ff9a5c" text-anchor="middle">${fmap[m]}</text>`:''}</g>`});
   if(pSteps){const cx=m=>wk.includes(m%12)?xw(m)+ww/2:xb(m)+bw/2;
     const ms=[];for(let m=lo;m<=hi;m++){const k=kOf(m);if(k==='r'||k==='c')ms.push(m)}
-    for(let i=1;i<ms.length;i++){const d=ms[i]-ms[i-1],x=(cx(ms[i])+cx(ms[i-1]))/2,lb=T().sc?(d===1?'H':d===2?'W':d===3?'W+H':String(d)):String(d);
-      g+=`<text x="${x}" y="15" font-size="11" font-weight="800" fill="${d===1?'var(--warn)':'var(--mute)'}" text-anchor="middle">${lb}</text>`}}
+    for(let i=1;i<ms.length;i++){const d=ms[i]-ms[i-1],pcA=md(ms[i-1]-root);
+      if(!T().sc&&md(ms[i]-root)===0)continue;
+      const x1=cx(ms[i-1]),x2=cx(ms[i]),x=(x1+x2)/2,lb=T().sc?(d===1?'H':d===2?'W':d===3?'W+H':String(d)):'+'+d,col=d===1&&T().sc?'var(--warn)':'var(--mute)';
+      g+=`<path d="M${x1+3} 21V17H${x2-3}V21" fill="none" stroke="${col}" stroke-width="1.2"/><text x="${x}" y="13" font-size="11" font-weight="800" fill="${col}" text-anchor="middle">${lb}</text>`}}
   return g+'</svg>';
 }
 function drawNeck(){
@@ -763,7 +778,7 @@ function drawNeck(){
   const sc=T().sc;
   $('legend').innerHTML=`<span><i class="dot" style="background:var(--acc)"></i>Root (${nm(root)})</span><span><i class="dot" style="background:var(--ok)"></i>${sc?'Scale note':'Chord tone'}</span>${T().a.length?`<span><i class="dot" style="border:2px dashed #7F77DD"></i>${sc?'Blue note':'Add-on (spice)'}</span>`:''}`;
   $('strum').textContent=sc?'▶ Play scale':'▶ Strum chord';
-  if(fbView==='piano'&&pSteps)$('legend').innerHTML+=`<span>${sc?'Top: W = whole step, H = half step':'Top: half steps between chord notes'}</span>`;
+  if(fbView==='piano'&&pSteps)$('legend').innerHTML+=`<span>${sc?'Top: H = move 1 key · W = move 2 keys':'Top: count keys from one chord note to the next'}</span>`;
   $('addtog').textContent='Add-on notes: '+(adds?'on':'off');$('addtog').classList.toggle('on',adds);
   document.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on',+b.dataset.r===root));
   document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===ty));
@@ -823,8 +838,8 @@ const shiftC=(s,k)=>{const c=pChord(s);return c?SN[md(c.r+k)]+c.q+(c.b!=null?'/'
 const qcls=q=>/dim|aug|\+|°|ø/.test(q)?'x':/^m(?!aj)/.test(q)?(/^m7/.test(q)?'m7':'m'):/^(maj7|M7|Δ)/.test(q)?'maj7':/^(7|9|11|13)/.test(q)?'7':'maj';
 const EASY={maj:[0,2,4,7,9],m:[9,4,2],'7':[9,11,0,2,4,7],maj7:[0,5,7,9,2],m7:[9,4,2,11],x:[]};
 const isEasy=s=>{const c=pChord(s);return !!c&&EASY[qcls(c.q)].includes(c.r)};
-const fbType=s=>{const c=pChord(s);if(!c)return 0;const k=qcls(c.q);return k==='m7'?4:k==='maj7'?3:k==='m'?1:k==='7'?2:0};
-let songs=store.get('rn.songs',[]),catalog=[],sMode='lib',sFilter='all',sCur=null,sCapo=0,sTr=0,metro=null,editing=null;
+const fbType=s=>{const c=pChord(s);if(!c)return 0;if(/^sus2/.test(c.q))return SUS2;if(/^(7)?sus/.test(c.q))return SUS4;if(/dim|°/.test(c.q))return DIM;const k=qcls(c.q);return k==='m7'?4:k==='maj7'?3:k==='m'?1:k==='7'?2:0};
+let songs=store.get('rn.songs',[]).map(s=>s.tn==='Atmosphere'?{...s,tn:'Open Esus2'}:s),catalog=[],sMode='lib',sFilter='all',sCur=null,sCapo=0,sTr=0,metro=null,editing=null;
 const saveSongs=()=>store.set('rn.songs',songs);
 const allCh=s=>[...new Set(s.secs.flatMap(x=>x[1].split(/\s+/).filter(Boolean)))];
 function easeAt(s,c){const ch=allCh(s).map(x=>shiftC(x,s.capo+sTr-c));if(!ch.length)return 0;return Math.round(100*ch.filter(isEasy).length/ch.length)}
@@ -921,7 +936,7 @@ $('sq').oninput=renderList;$('ssort').onchange=()=>{store.set('rn.sort',$('ssort
 $('ssort').value=store.get('rn.sort','artist');
 $('stools').onclick=()=>{const c=$('toolcard');c.hidden=!c.hidden;$('bjson').value=JSON.stringify(songs)};
 $('smode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;sMode=b.dataset.m;sFilter='all';document.querySelectorAll('#smode .seg').forEach(x=>x.classList.toggle('on',x===b));$('sadd').hidden=sMode==='cat';renderList()};
-fetch('catalog.json').then(r=>r.json()).then(d=>{catalog=(d.songs||[]).filter(s=>s&&s.id&&s.t);if(curView==='songs'&&!sCur)renderList()}).catch(()=>{});
+fetch('catalog.json').then(r=>r.json()).then(d=>{catalog=(d.songs||[]).filter(s=>s&&s.id&&s.t);let ch=0;songs=songs.map(s=>{const c=!s.edited&&catalog.find(x=>x.id===s.id);if(!c)return s;ch=1;return {...c,fav:s.fav,added:s.added}});if(ch)saveSongs();if(curView==='songs'&&!sCur)renderList()}).catch(()=>{});
 $('bcopy').onclick=async()=>{$('bjson').value=JSON.stringify(songs);try{await navigator.clipboard.writeText($('bjson').value);$('pmsg').textContent='Backup copied. Paste it into Notes to keep it safe.'}catch(e){$('bjson').select();$('pmsg').textContent='Select the text above and copy it.'}};
 $('brestore').onclick=()=>{try{const d=JSON.parse($('bjson').value);if(!Array.isArray(d))throw 0;songs=d.filter(s=>s&&s.id&&s.t&&Array.isArray(s.secs));saveSongs();renderList();$('pmsg').textContent=`Restored ${songs.length} songs.`}catch(e){$('pmsg').textContent='That doesn\'t look like a Root Note backup.'}};
 function openEdit(s){
@@ -936,7 +951,7 @@ $('ecancel').onclick=()=>editing?openSong(editing.id):closeSong();
 $('esave').onclick=()=>{
   const t=$('et').value.trim(),a=$('ea').value.trim();if(!t||!a){$('et').focus();$('etitle').textContent='Title and artist are needed';return}
   const secs=$('es').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=/^([^:]+):\s*(.*)$/.exec(l);return m?[m[1].trim(),m[2].trim()]:['Chords',l]}).filter(x=>x[1]);
-  const rec={id:editing?editing.id:('u-'+Date.now().toString(36)),t,a,bpm:+$('eb').value||0,key:$('ek').value.trim(),tn:$('etn').value,capo:Math.max(0,Math.min(11,+$('ec').value||0)),secs,note:$('en').value.trim(),fav:editing?editing.fav:false,added:editing?editing.added:Date.now()};
+  const rec={id:editing?editing.id:('u-'+Date.now().toString(36)),t,a,bpm:+$('eb').value||0,key:$('ek').value.trim(),tn:$('etn').value,capo:Math.max(0,Math.min(11,+$('ec').value||0)),secs,note:$('en').value.trim(),fav:editing?editing.fav:false,added:editing?editing.added:Date.now(),edited:true};
   if(editing){songs[songs.findIndex(s=>s.id===editing.id)]=rec}else songs.push(rec);
   saveSongs();openSong(rec.id);
 };
@@ -999,7 +1014,7 @@ $('kbor').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const [i
 $('ksound').onclick=e=>{const b=e.target.closest('[data-snd]');if(!b)return;kSound=b.dataset.snd;store.set('k.sound',kSound);renderKeys();if(kSound==='piano')loadPiano()};
 $('khide').onclick=()=>{kHide=!kHide;kRev.clear();renderKeys()};
 $('kplay').onclick=()=>strum([kChord(kSel)],0);
-$('kfb').onclick=()=>{const c=kChord(kSel);setFbKey(kRoot,kMode==='min');root=c.pc;ty=c.q==='m'?1:c.q==='dim'?TYPES.length-1:0;store.set('fb.root',root);store.set('fb.ty',ty);location.hash='fretboard';view('fretboard')};
+$('kfb').onclick=()=>{const c=kChord(kSel);setFbKey(kRoot,kMode==='min');root=c.pc;ty=c.q==='m'?1:c.q==='dim'?DIM:0;store.set('fb.root',root);store.set('fb.ty',ty);location.hash='fretboard';view('fretboard')};
 $('kprogs').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;strum(KD[kMode].pr[+b.dataset.p][1].map(kResolve),.9)};
 /* quiz */
 let qScope='key',qA=null,qLock=false,qSt={s:0,best:store.get('k.best',0),ok:0,n:0};
