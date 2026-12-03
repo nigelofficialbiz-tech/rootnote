@@ -60,6 +60,25 @@ label{font-size:13px;color:var(--mute)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .foot{font-size:13px;color:var(--mute);margin-top:24px}
 [hidden]{display:none!important}
+.jam{margin-top:16px;border:2px solid var(--acc);border-radius:18px;padding:12px;background:var(--panel)}
+.jam h3{margin:0 0 4px;font-size:17px}
+.jrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.jchip{font:inherit;font-size:13px;font-weight:700;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:0 12px;min-height:36px;cursor:pointer}
+.jchip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.jbars{display:flex;gap:6px;margin-top:10px}
+.jbar{flex:1;text-align:center;font-weight:800;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px 0;background:var(--bg)}
+.jbar.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#jfb{margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+#jfb svg{display:block;width:100%;height:auto}
+.jsay{font-size:15px;font-weight:700;margin-top:10px;min-height:2.6em}
+.jsay b{color:var(--acc)}
+.jtabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.jtab{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 8px;overflow-x:auto}
+.jtab.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.jtab b{display:block;font-size:13px;margin-bottom:2px}
+.jtab pre{margin:0;font:13px/1.35 ui-monospace,Menlo,monospace;white-space:pre}
+.jtab .hit{background:var(--acc);color:#fff;border-radius:3px}
+.jplay{font:inherit;font-weight:800;font-size:16px;background:var(--acc);color:#fff;border:0;border-radius:99px;min-height:46px;padding:0 22px;cursor:pointer}
 .popts{display:flex;gap:6px;margin-top:6px}
 .pill2{font:inherit;font-size:13px;font-weight:700;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:0 12px;min-height:32px;cursor:pointer}
 .pill2.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -248,7 +267,7 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
   <input id="a4" type="number" min="430" max="450" step="1" value="440" style="width:96px">
 </div>
 <p class="foot">Tip: pluck one string at a time and let it ring. Green and locked means you're within ±3 cents.</p>
-<p class="foot" style="margin-top:4px">Root Note v2.1</p>
+<p class="foot" style="margin-top:4px">Root Note v2.2</p>
 </div>
 
 <div id="v-fret" hidden>
@@ -863,8 +882,73 @@ function renderList(){
     return hd+(sMode==='lib'?`<div class="swr"><button class="swdel" data-del="${esc(s.id)}" tabindex="-1">Remove</button>${row}</div>`:row)}).join('');
 }
 function openSong(id){sCur=songs.find(s=>s.id===id)||catalog.find(s=>s.id===id);if(!sCur)return;sCapo=sCur.capo||0;sTr=0;$('slist').hidden=true;$('sedit').hidden=true;$('sview').hidden=false;renderSong();scrollTo(0,0)}
-function closeSong(){stopMetro();sCur=null;$('sview').hidden=true;$('sedit').hidden=true;$('slist').hidden=false;renderList()}
+function closeSong(){stopMetro();stopJam();jam.on=false;sCur=null;$('sview').hidden=true;$('sedit').hidden=true;$('slist').hidden=false;renderList()}
 const owned=s=>songs.some(x=>x.id===s.id);
+/* ---------- jam along ---------- */
+let jam={on:false,sec:0,lvl:store.get('jam.lvl','walk'),bpm:70,riff:true,chords:true,timer:null,tick:-1,bars:[],key:null,t:null};
+const CTN=q=>/dim|°/.test(q)?[0,3,6]:/^m(?!aj)/.test(q)?(/^m7/.test(q)?[0,3,7,10]:[0,3,7]):/^sus2/.test(q)?[0,2,7]:/^(7)?sus/.test(q)?[0,5,7]:/^(maj7|M7)/.test(q)?[0,4,7,11]:/^(7|9|13)/.test(q)?[0,4,7,10]:[0,4,7];
+const IVN={0:'root',1:'♭2nd',2:'2nd',3:'minor 3rd',4:'3rd',5:'4th',6:'♭5th',7:'5th',8:'♭6th',9:'6th',10:'♭7th',11:'7th'};
+function jamBuild(){
+  const s=sCur,k=s.capo+sTr-sCapo,sec=s.secs[jam.sec]||s.secs[0];
+  const syms=sec[1].split(/\s+/).filter(Boolean).map(x=>shiftC(x,k)).filter(x=>pChord(x));
+  const pre=all().find(x=>x.n===s.tn),t=(pre||tuning()).s;
+  const kc=(s.key&&pChord(shiftC(s.key,sTr-sCapo)))||pChord(syms[0]);
+  const minor=/^m(?!aj)/.test(kc.q),pent=minor?[0,3,5,7,10]:[0,2,4,7,9];
+  const chs=syms.map(x=>{const c=pChord(x);return {sym:x,r:c.r,tones:CTN(c.q).map(i=>md(c.r+i))}});
+  const want=new Set(chs.flatMap(c=>c.tones));
+  const P=[];for(const st of [3,4,5])for(let f=0;f<=5;f++){const m=t[st]+f;if(pent.includes(md(m-kc.r))||want.has(md(m))){const e=P.find(x=>x.m===m);if(!e)P.push({m,s:st,f});else if(f<e.f){e.s=st;e.f=f}}}
+  P.sort((a,b)=>a.m-b.m);
+  let prev=Math.floor(P.length/2),lastT=-1;
+  const bars=chs.map(c=>{let T=-1,best=1e9;P.forEach((p,i)=>{if(!c.tones.includes(md(p.m)))return;const d=Math.abs(i-prev)+(md(p.m)===c.r?-.5:0)+(i===lastT?2.5:0);if(d<best){best=d;T=i}});lastT=T;
+    if(T<0)T=prev;const cl=i=>Math.max(0,Math.min(P.length-1,i));const up=T+2<P.length?1:-1;
+    const plan=jam.lvl==='land'?[[0,0]]:jam.lvl==='walk'?[[0,2*up],[2,up],[4,0]]:[[0,0],[2,up],[3,2*up],[4,up],[6,0]];
+    const notes=plan.map(([sl,o])=>({sl,...P[cl(T+o)]}));prev=cl(T);return {...c,notes,target:P[cl(T)]}});
+  jam.bars=bars;jam.key={pc:kc.r,minor,pent};jam.t=t;
+}
+function jamFB(bi,cur){
+  const t=jam.t,b=jam.bars[bi]||jam.bars[0],W=360,OP=26,FWj=(W-OP-8)/7,TP=14,SPj=17,H=TP+SPj*5+20;
+  let g=`<svg viewBox="0 0 ${W} ${H}">`;
+  for(let k=1;k<=7;k++)g+=`<line x1="${OP+FWj*k}" y1="${TP-6}" x2="${OP+FWj*k}" y2="${TP+SPj*5+6}" stroke="var(--line)" stroke-width="1.5"/>`;
+  g+=`<line x1="${OP}" y1="${TP-8}" x2="${OP}" y2="${TP+SPj*5+8}" stroke="var(--acc)" stroke-width="4"/>`;
+  for(let r=0;r<6;r++)g+=`<line x1="${OP}" y1="${TP+SPj*r}" x2="${W-4}" y2="${TP+SPj*r}" stroke="var(--mute)" stroke-width="${.8+r*.35}" opacity=".7"/>`;
+  for(let f=0;f<=7;f++)g+=`<text x="${f?OP+FWj*(f-.5):OP/2-2}" y="${H-4}" font-size="10" fill="var(--mute)" text-anchor="middle">${f===0?(sCapo?'capo':'0'):f}</text>`;
+  for(let r=0;r<6;r++){const st=5-r,y=TP+SPj*r;for(let f=0;f<=7;f++){const m=t[st]+f,pc=md(m),x=f?OP+FWj*(f-.5):OP/2-2;
+    if(b.tones.includes(pc)){const iv=md(pc-b.r);g+=`<circle cx="${x}" cy="${y}" r="8" fill="${iv===0?'var(--acc)':'var(--ok)'}"/><text x="${x}" y="${y}" dy=".35em" font-size="9" font-weight="800" fill="#fff" text-anchor="middle">${INT[iv]}</text>`}
+    else if(jam.key.pent.includes(md(pc-jam.key.pc)))g+=`<circle cx="${x}" cy="${y}" r="4" fill="var(--mute)" opacity=".45"/>`;
+    if(cur&&cur.s===st&&cur.f===f)g+=`<circle cx="${x}" cy="${y}" r="11.5" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`}}
+  return g+'</svg>';
+}
+function tabHTML(b,bi){const ln={5:Array(8).fill('--'),4:Array(8).fill('--'),3:Array(8).fill('--')};
+  b.notes.forEach(n=>{ln[n.s][n.sl]=String(n.f).padEnd(2,'-')});
+  const row=(st,lab)=>lab+'|'+ln[st].map((c,sl)=>`<span data-jb="${bi}" data-js="${sl}" data-jst="${st}">${c}</span>`).join('')+'|';
+  return `<div class="jtab" data-jbar="${bi}"><b>${esc(b.sym)}</b><pre>${row(5,'e')}\n${row(4,'B')}\n${row(3,'G')}</pre></div>`}
+function jamSay(bi){const b=jam.bars[bi];if(!b)return'';const p=b.target,iv=md(md(p.m)-b.r);
+  return `Over <b>${esc(b.sym)}</b>: aim for <b>${nm(p.m)}</b>, its ${IVN[iv]}. Play it on the ${['G','B','e'][p.s-3]} string, ${p.f?'fret '+p.f+(sCapo?' from the capo':''):'open'}.`}
+function jamHTML(){jamBuild();const s=sCur,bpmSong=s.bpm||0;
+  return `<div class="jam" id="jamcard"><h3>Jam along</h3><p class="foot" style="margin:0">Chords loop on piano. Copy the riff, landing on the <b style="color:var(--ok)">green</b> chord notes as each chord arrives. Grey dots are the ${jam.key.minor?'minor':'major'} pentatonic of the key: safe notes in between.</p>
+  ${s.secs.length>1?`<div class="jrow">${s.secs.map(([n],i)=>`<button class="jchip${i===jam.sec?' on':''}" data-jsec="${i}">${esc(n)}</button>`).join('')}</div>`:''}
+  <div class="jrow">${[['land','1 · Land'],['walk','2 · Walk'],['flow','3 · Flow']].map(([k,v])=>`<button class="jchip${jam.lvl===k?' on':''}" data-jlvl="${k}">${v}</button>`).join('')}</div>
+  <p class="foot" style="margin:4px 0 0">${{land:'One note per chord, held. Learn where the targets are.',walk:'Walk 2 notes down (or up) into the target.',flow:'Circle around the target and come back to it.'}[jam.lvl]}</p>
+  <div class="jbars" id="jbars">${jam.bars.map((b,i)=>`<div class="jbar" data-jb2="${i}">${esc(b.sym)}</div>`).join('')}</div>
+  <div id="jfb">${jamFB(0,null)}</div>
+  <div class="jsay" id="jsay">${jamSay(0)}</div>
+  <div class="jtabs">${jam.bars.map((b,i)=>tabHTML(b,i)).join('')}</div>
+  <div class="jrow" style="justify-content:space-between;margin-top:12px"><button class="jplay" id="jplay">${jam.timer?'■ Stop':'▶ Play'}</button>
+  <span style="display:flex;align-items:center;gap:6px"><button class="btn" id="jslow" aria-label="Slower">−</button><b style="min-width:72px;text-align:center">${jam.bpm} BPM</b><button class="btn" id="jfast" aria-label="Faster">+</button></span></div>
+  <div class="jrow"><button class="jchip${jam.chords?' on':''}" id="jchd">Piano chords</button><button class="jchip${jam.riff?' on':''}" id="jriff">Riff sound</button>${bpmSong?`<span class="foot" style="margin:0">Song tempo: ${bpmSong}</span>`:''}</div>
+  <p class="foot" style="margin-top:8px">Tabs: top line is the thin e string. Numbers are frets${sCapo?' counted from the capo':''}. 8 slots = 1 bar of 4 beats.</p></div>`}
+function stopJam(){if(jam.timer){clearInterval(jam.timer);jam.timer=null}jam.tick=-1}
+function jamRestart(){const was=!!jam.timer;stopJam();renderSong();if(was)startJam()}
+async function startJam(){await loadPiano();stopJam();jam.tick=-1;const n=jam.bars.length;if(!n)return;
+  const step=60000/jam.bpm/2,barDur=step*8/1000;let lastBar=-1;
+  const tick=()=>{if(!$('jamcard')){stopJam();return}jam.tick++;const bi=Math.floor(jam.tick/8)%n,sl=jam.tick%8,b=jam.bars[bi];
+    if(sl===0&&jam.chords){const r=48+md(b.r+sCapo),iv=CTN((pChord(b.sym)||{q:''}).q);pianoNote(r-12,0,barDur);iv.slice(0,3).forEach((v,k)=>pianoNote(r+v,k*.012,barDur-.05))}
+    const note=b.notes.find(x=>x.sl===sl);if(note&&jam.riff)pluck(note.m+sCapo);
+    if(bi!==lastBar){lastBar=bi;document.querySelectorAll('[data-jb2]').forEach(x=>x.classList.toggle('on',+x.dataset.jb2===bi));document.querySelectorAll('[data-jbar]').forEach(x=>x.classList.toggle('on',+x.dataset.jbar===bi));$('jsay').innerHTML=jamSay(bi)}
+    const cur=b.notes.filter(x=>x.sl<=sl).pop();$('jfb').innerHTML=jamFB(bi,cur);
+    document.querySelectorAll('.jtab .hit').forEach(x=>x.classList.remove('hit'));if(note){const el=document.querySelector(`[data-jb="${bi}"][data-js="${sl}"][data-jst="${note.s}"]`);if(el)el.classList.add('hit')}};
+  jam.timer=setInterval(tick,step);$('jplay').textContent='■ Stop';tick()}
+
 const addToLib=id=>{const c=catalog.find(s=>s.id===id);if(c&&!songs.some(s=>s.id===id)){songs.push({...c,fav:false,added:Date.now()});saveSongs()}};
 function renderSong(){
   const s=sCur,k=s.capo+sTr-sCapo,has=s.secs.length>0;
@@ -881,6 +965,8 @@ function renderSong(){
   ${s.note?`<p class="warn">${esc(s.note)}</p>`:''}
   ${has?`
   ${s.secs.map(([n,c])=>`<div class="sec"><h3>${esc(n)}</h3><div class="chs">${c.split(/\s+/).filter(Boolean).map(x=>{const y=shiftC(x,k);return `<button class="ch" data-c="${esc(y)}">${esc(y)}</button>`}).join('')}</div></div>`).join('')}
+  <div class="row"><button class="btn on" id="jamopen">${jam.on?'Close jam':'Jam along'}</button></div>
+  ${jam.on?jamHTML():''}
   <h2>Capo helper</h2>
   <p class="foot" style="margin:0">Same sound, different shapes. The % is how many chords become easy open shapes.</p>
   <div class="capos">${[0,1,2,3,4,5,6,7].map(c=>{const e=easeAt(s,c);return `<button class="capo${c===sCapo?' on':''}${c===best?' best':''}" data-capo="${c}"><b>${c?'Capo '+c:'No capo'}</b><small>${c===best?'★ ':''}${e}% easy</small></button>`}).join('')}</div>
@@ -908,6 +994,14 @@ $('sview').onclick=e=>{
   if(t.dataset.capo!=null){sCapo=+t.dataset.capo;return renderSong()}
   if(t.dataset.c){const c=pChord(t.dataset.c);if(!c)return;const kc=sCur.key&&pChord(shiftC(sCur.key,sTr-sCapo));if(kc)setFbKey(kc.r,/^m(?!aj)/.test(kc.q));else setFbKey(c.r,/^m(?!aj)/.test(c.q));root=c.r;ty=fbType(t.dataset.c);store.set('fb.root',root);store.set('fb.ty',ty);location.hash='fretboard';return view('fretboard')}
   if(t.id==='sedbtn')return openEdit(sCur);
+  if(t.id==='jamopen'){jam.on=!jam.on;if(!jam.on)stopJam();else{jam.sec=0;jam.tick=-1;loadPiano()}renderSong();if(jam.on)setTimeout(()=>$('jamcard')&&$('jamcard').scrollIntoView({behavior:'smooth',block:'start'}),50);return}
+  if(t.dataset.jsec!=null){jam.sec=+t.dataset.jsec;jam.tick=-1;return renderSong()}
+  if(t.dataset.jlvl){jam.lvl=t.dataset.jlvl;store.set('jam.lvl',jam.lvl);return renderSong()}
+  if(t.id==='jplay'){return jam.timer?(stopJam(),renderSong()):startJam()}
+  if(t.id==='jslow'){jam.bpm=Math.max(40,jam.bpm-5);return jamRestart()}
+  if(t.id==='jfast'){jam.bpm=Math.min(160,jam.bpm+5);return jamRestart()}
+  if(t.id==='jriff'){jam.riff=!jam.riff;return renderSong()}
+  if(t.id==='jchd'){jam.chords=!jam.chords;return renderSong()}
 };
 let undoT=null,lastRemoved=null;
 function removeSong(id){const i=songs.findIndex(s=>s.id===id);if(i<0)return;lastRemoved={s:songs[i],i};songs.splice(i,1);saveSongs();renderList();
@@ -1065,7 +1159,7 @@ const VIEWS=['tuner','fretboard','keys','songs','learn'];
 $('v-learn').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const v=b.dataset.go;location.hash=v==='tuner'?'':v;view(v);scrollTo(0,0)};let curView='tuner';
 function view(v){if(!VIEWS.includes(v))v='tuner';curView=v;
   if(v!=='tuner'&&listening)stopMic('Mic switched off while you were on another tab.');
-  if(v!=='songs'){stopMetro();$('toast').hidden=true}
+  if(v!=='songs'){stopMetro();stopJam();$('toast').hidden=true}
   $('v-tuner').hidden=v!=='tuner';$('v-keys').hidden=v!=='keys';$('v-learn').hidden=v!=='learn';if(v==='keys')renderKeys();$('v-fret').hidden=v!=='fretboard';$('v-songs').hidden=v!=='songs';
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   if(v==='fretboard')drawNeck();if(v==='songs'&&!sCur)renderList();if(v==='songs'&&sCur&&!$('sview').hidden)renderSong()}
