@@ -60,6 +60,7 @@ label{font-size:13px;color:var(--mute)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .foot{font-size:13px;color:var(--mute);margin-top:24px}
 [hidden]{display:none!important}
+.tgrp{flex:none;align-self:center;font-size:11px;font-weight:800;color:var(--mute);text-transform:none;padding:0 2px 0 6px}.tgrp:first-child{padding-left:0}
 .jtsel{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
 .kc2b{font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:52px;padding:3px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
 .kc2b i{font-style:normal;font-size:10px;font-weight:800;color:var(--mute)}.kc2b b{font-size:13px;font-weight:800;white-space:nowrap}
@@ -280,7 +281,7 @@ details ul{margin:8px 0 0;padding-left:20px}details li{margin:6px 0}
   <input id="a4" type="number" min="430" max="450" step="1" value="440" style="width:96px">
 </div>
 <p class="foot">Tip: pluck one string at a time and let it ring. Green and locked means you're within ±3 cents.</p>
-<p class="foot" style="margin-top:4px">Root Note v2.5</p>
+<p class="foot" style="margin-top:4px">Root Note v2.6</p>
 </div>
 
 <div id="v-fret" hidden>
@@ -739,7 +740,8 @@ const strName=s=>`${ORD[s]} string (${nm(tuning().s[s])})`;
 const chordName=()=>nm(root)+(T().sc?' '+T().n:T().n==='Major'?'':T().n==='Minor'?'m':T().n);
 
 $('roots').innerHTML=NAMES.map((n,i)=>`<button class="sm" data-r="${i}">${n}</button>`).join('');
-$('types').innerHTML=TORDER.map(i=>`<button class="sm" data-t="${i}">${TYPES[i].n}</button>`).join('');
+const TLAB={2:'7 (dom)'};
+$('types').innerHTML='<span class="tgrp">Chords</span>'+TORDER.map(i=>(i===5?'<span class="tgrp">Scales</span>':'')+`<button class="sm" data-t="${i}">${TLAB[i]||TYPES[i].n}</button>`).join('');
 $('boxes').innerHTML=BOXES.map((b,i)=>`<button class="sm" data-b="${i}">${b?`Frets ${b[0]}–${b[1]}`:'Whole neck'}</button>`).join('');
 $('labels').innerHTML=[['int','Intervals (R, 3, 5)'],['note','Note names'],['none','Hidden (quiz me)']].map(([k,v])=>`<button class="sm" data-l="${k}">${v}</button>`).join('');
 
